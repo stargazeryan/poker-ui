@@ -19,6 +19,7 @@ import {
   minFrameSeparation,
   perimeterFrames,
   ringFrames,
+  rowFrames,
 } from "../src/frames";
 import { insetBox, scaledRadius, type TableSurface } from "../src/surface";
 import { ellipsePoint, seatAngle } from "../src/geometry";
@@ -196,6 +197,48 @@ describe("frame placement strategies", () => {
     expect(frames[2].y).toBeCloseTo(200, 6);
     expect(frames[3].x).toBeCloseTo(1000, 6);
     expect(frames[3].y).toBeCloseTo(450, 6);
+  });
+
+  it("ringFrames defaults startAngle to 90 — seat 0 directly below the centre", () => {
+    const withDefault = ringFrames({ count: 4, cx: 0, cy: 0, rx: 100, ry: 50, width: 10, height: 10 });
+    const explicit = ringFrames({ count: 4, cx: 0, cy: 0, rx: 100, ry: 50, width: 10, height: 10, startAngle: 90 });
+    expect(withDefault.map((f) => [f.x, f.y])).toEqual(explicit.map((f) => [f.x, f.y]));
+    expect(withDefault[0].x).toBeCloseTo(0, 6);
+    expect(withDefault[0].y).toBeCloseTo(50, 6);
+  });
+
+  it("rowFrames lays out left to right with the default gap of 24", () => {
+    // step = width + gap = 10 + 24 = 34, centred on cx; y never moves in a row
+    const f = rowFrames({ count: 3, cx: 0, cy: 0, width: 10, height: 20 });
+    expect(f.map((g) => g.x)).toEqual([-34, 0, 34]);
+    expect(f.map((g) => g.y)).toEqual([0, 0, 0]);
+  });
+
+  it("rowFrames as a column walks top to bottom on the height extent", () => {
+    const f = rowFrames({ count: 3, cx: 5, cy: 7, width: 10, height: 20, direction: "column" });
+    // step = height + gap = 20 + 24 = 44; x never moves in a column
+    expect(f.map((g) => g.x)).toEqual([5, 5, 5]);
+    expect(f.map((g) => g.y)).toEqual([7 - 44, 7, 7 + 44]);
+  });
+
+  it("rowFrames honours `spread` — and with one frame the spread cannot divide, so the gap wins", () => {
+    const three = rowFrames({ count: 3, cx: 0, cy: 0, width: 10, height: 20, spread: 100 });
+    expect(three.map((g) => g.x)).toEqual([-50, 0, 50]);
+    // n === 1: spread / (n - 1) would divide by zero, so step falls back to extent + gap
+    const one = rowFrames({ count: 1, cx: 0, cy: 0, width: 10, height: 20, spread: 100, gap: 5 });
+    expect(one).toHaveLength(1);
+    expect(one[0].x).toBe(0);
+    expect(one[0].y).toBe(0);
+  });
+
+  it("perimeterFrames on a zero-width rectangle walks a zero-length leg without NaN", () => {
+    // halfW = 0: the bottom-left half-leg has length 0 and d = 0 lands on it —
+    // the `length === 0` guard answers f = 0 instead of 0 / 0.
+    const frames = perimeterFrames({ count: 1, cx: 0, cy: 0, halfW: 0, halfH: 10, width: 0, height: 0 });
+    expect(frames).toHaveLength(1);
+    expect(frames[0].x).toBeCloseTo(0, 6);
+    expect(frames[0].y).toBeCloseTo(10, 6);
+    expect(Number.isFinite(frames[0].x) && Number.isFinite(frames[0].y)).toBe(true);
   });
 });
 
