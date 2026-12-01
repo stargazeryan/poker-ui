@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "../cn";
 import { MIN_TEXT_PX, readableScale, useDesignScale } from "../designScale";
-import { COUNT_UP_MS } from "../motion";
+import { COUNT_UP_MS, onFrame } from "../motion";
 
 /** The size `Counter` draws at — `text-sm`, and what the text floor is measured against. */
 const COUNTER_TEXT_PX = 14;
@@ -45,46 +45,9 @@ export interface CounterProps {
 }
 
 /*
- * One animation loop for every counter on the page.
- *
- * Each `Counter` used to own its loop, so a settlement animating nine seat
- * stacks ran nine frame callbacks, nine updates per frame and nine render
- * passes. A handler now subscribes to a shared loop and returns `false` when it
- * is done, and the loop stops when the last one has: the ninth counter costs a
- * little arithmetic, not a frame rate.
+ * The shared frame loop lives in `motion.ts` (`onFrame`): one rAF loop for
+ * every counter on the page, not one per counter — the reasoning is there.
  */
-type CounterFrame = (now: number) => boolean;
-
-const frames = new Set<CounterFrame>();
-let handle = 0;
-
-function pump(now: number) {
-  // A handler can unsubscribe itself (or another) mid-frame, so iterate a copy.
-  for (const frame of [...frames]) {
-    if (!frame(now)) frames.delete(frame);
-  }
-  // The old handle stays non-zero across the pass on purpose: a counter that
-  // subscribes during one does not start a second loop here.
-  handle = frames.size > 0 ? requestAnimationFrame(pump) : 0;
-}
-
-/** Run `frame` on every animation frame until it returns `false`. */
-function onFrame(frame: CounterFrame): () => void {
-  // "Is the loop running?" is asked of the *subscribers*, not of `handle`. A
-  // handle can outlive its callback — a counter that unmounts mid-count, a
-  // backgrounded tab whose frames are dropped, a test that swaps rAF out — and
-  // a loop that never arrives must not leave the next counter thinking one is
-  // already on its way.
-  const idle = frames.size === 0;
-  frames.add(frame);
-  if (idle) {
-    if (handle !== 0) cancelAnimationFrame(handle);
-    handle = requestAnimationFrame(pump);
-  }
-  return () => {
-    frames.delete(frame);
-  };
-}
 
 /** Smoothly count a number toward its target (presentational only). */
 function CountUp({ value, format }: { value: number; format: (n: number) => string }) {

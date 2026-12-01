@@ -117,12 +117,14 @@ export function AmountSlider({
 
       {quick !== undefined && quick.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
-          {quick.map((option) => {
+          {quick.map((option, i) => {
             const target = clamp(option.value);
             const current = target === at;
             return (
               <button
-                key={option.label}
+                // The list is static and its pairs can repeat, so the index is
+                // the key — `label` would collide on two buttons with one label.
+                key={i}
                 type="button"
                 disabled={disabled}
                 onClick={() => onChange(target)}

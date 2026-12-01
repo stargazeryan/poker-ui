@@ -14,7 +14,7 @@
  * either.
  */
 
-import { ellipsePoint } from "./geometry";
+import { ellipsePoint, normCount, wrapDegrees } from "./geometry";
 
 /** A placed frame: its centre and the size it was laid out for. */
 export interface FrameBox {
@@ -57,7 +57,7 @@ export function ringFrames(opts: RingFramesOptions): FrameBox[] {
   const start = opts.startAngle ?? 90;
   const sweep = opts.sweep ?? 360;
   return Array.from({ length: n }, (_, index) => {
-    const p = ellipsePoint(opts.cx, opts.cy, opts.rx, opts.ry, start + (index * sweep) / n);
+    const p = ellipsePoint(opts.cx, opts.cy, opts.rx, opts.ry, wrapDegrees(start + (index * sweep) / n));
     return { index, x: p.x, y: p.y, width: opts.width, height: opts.height };
   });
 }
@@ -247,9 +247,18 @@ export function fitFrameScale(
   floor: number = FRAME_SHRINK_FLOOR,
 ): number {
   if (gap <= 0 || !Number.isFinite(gap)) return 1;
+  return largestFittingScale(floor, (scale) => minFrameSeparation(place(scale)) >= gap);
+}
+
+/**
+ * The largest uniform scale — 1 down to `floor`, in 1% steps — at which
+ * `fits(scale)` holds. Both fit searches walk the same 51 steps; only what
+ * "fits" means differs (a gap between frames, a row inside a width).
+ */
+function largestFittingScale(floor: number, fits: (scale: number) => boolean): number {
   for (let step = 0; step <= 50; step++) {
     const scale = 1 - step * 0.01;
-    if (minFrameSeparation(place(scale)) >= gap) return scale;
+    if (fits(scale)) return scale;
     if (scale <= floor) break;
   }
   return floor;
@@ -291,20 +300,12 @@ export function fitRowScale({
   const n = normCount(count);
   const limit = maxWidth * fraction;
   // A box with no width limit at all (`Infinity`) is not the same as a box that
-  // cannot hold the row: the first fits at scale 1, which the loop below already
+  // cannot hold the row: the first fits at scale 1, which the search already
   // says. Only zero, a negative or a nonsense limit is the floor.
   if (!(limit > 0)) return floor;
-  for (let step = 0; step <= 50; step++) {
-    const scale = 1 - step * 0.01;
+  return largestFittingScale(floor, (scale) => {
     const w = Math.max(1, Math.round(width * scale));
-    if (n * w + (n - 1) * Math.max(0, gap) <= limit) return scale;
-    if (scale <= floor) break;
-  }
-  return floor;
+    return n * w + (n - 1) * Math.max(0, gap) <= limit;
+  });
 }
 
-/** Normalise a frame count to a positive integer. */
-function normCount(count: number): number {
-  const n = Math.floor(count);
-  return Number.isFinite(n) && n > 0 ? n : 1;
-}

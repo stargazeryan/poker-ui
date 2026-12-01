@@ -181,7 +181,7 @@ describe("DealerTable", () => {
   });
 
   it("draws that glow even with no surface to hug", () => {
-    // `deck` is off with shape="none" — this table's bare form — and the whole
+    // `surface` is off with shape="none" — this table's bare form — and the whole
     // surface layer is skipped there, which used to take the glow down with it,
     // in silence.
     setElementSize(1200, 900);
@@ -193,7 +193,7 @@ describe("DealerTable", () => {
   it("still paints nothing when asked not to", () => {
     setElementSize(1200, 900);
 
-    const bare = render(<DealerTable handCount={2} renderHand={hand} deck={false} />);
+    const bare = render(<DealerTable handCount={2} renderHand={hand} surface={false} />);
     expect(railOf(bare.container)).toBeNull();
     expect(borderRadii(bare.container)).toEqual([]);
 

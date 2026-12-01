@@ -2,8 +2,8 @@ import { useMemo, type ReactNode } from "react";
 import { cn } from "../cn";
 import {
   DEFAULT_FELT_GAP,
-  DEFAULT_MARGIN_X,
-  DEFAULT_MARGIN_Y,
+  DEFAULT_RAIL_INSET_X,
+  DEFAULT_RAIL_INSET_Y,
   DEFAULT_SEAT_H,
   DEFAULT_SEAT_GAP,
   DEFAULT_SEAT_W,
@@ -15,7 +15,6 @@ import {
 } from "../layout";
 import type { SeatPlacement, TableShape } from "../surface";
 import { FitBox, type DesignBox } from "./FitBox";
-import { SeatSizeContext } from "./seatSize";
 import { TableGlow, TableRim, TableSurface } from "./TableSurface";
 
 /** Geometry CardTable laid a seat frame out for, handed to `renderSeat`. */
@@ -38,7 +37,13 @@ export interface TableOverlayGeometry {
   layout: Layout;
 }
 
-/** An outline drawn on the surface, at `radius` (a fraction of it). */
+/**
+ * An outline drawn on the surface — a betting line, a muck ring.
+ *
+ * Pairs with `slots`: on a ring table, a slot at `radius: r` sits exactly on
+ * the ring of radius `r`, at its seat's angle, so a declared line and the
+ * content on it can never disagree.
+ */
 export interface TableRing {
   /** Name for this ring, used for the `data-ring` attribute and to find it again. */
   id: string;
@@ -48,11 +53,17 @@ export interface TableRing {
 }
 
 /**
- * Content positioned between the centre of the table and each seat, at `radius`.
+ * Per-seat content between the centre and the seat — a chip stack, a bet pill,
+ * a "current bid" bubble. The table places whatever `render` returns on the
+ * line from the centre toward that seat.
  *
- * This is the mechanism a betting line, a chip stack, a muck pile or a "current
- * bid" bubble all need, with none of them named: the table places whatever you
- * return, on the line from the centre toward that seat.
+ * Pairs with `rings`: on a ring table, `radius: r` puts this slot exactly on
+ * the ring of radius `r` at that seat's angle. (On `row` / `perimeter`
+ * placements there is no ellipse, so it is `r` of the way to the seat point.)
+ *
+ * Slots live on the felt — `radius` is clamped to the surface (1 = the rail).
+ * The seat frame itself is not a slot: it is `renderSeat`, on the ring outside
+ * the rail, in the interactive layer.
  */
 export interface TableSlot {
   /** Name for this slot, used for the `data-slot` attribute. */
@@ -63,90 +74,70 @@ export interface TableSlot {
   render: (index: number) => ReactNode;
 }
 
+/**
+ * How a seat's content is chosen, keyed by the seat's slot index:
+ *
+ * - a function `(index, box) => node` — also handed the laid-out `box`;
+ * - a record `{ [index]: node }` — declarative, no callback; a missing key
+ *   renders nothing at that position.
+ */
+export type RenderSeat = ((index: number, box: SeatBox) => ReactNode) | Partial<Record<number, ReactNode>>;
+
 export interface CardTableProps {
   /**
-   * Number of seats. Default 6.
-   *
-   * There is no upper limit. Seats shrink until `seatGap` is honoured, so 11–16
-   * lay out fine (measured on the default ring: 11 -> 126x139 frames, 16 ->
-   * 80x88). Past roughly 16 the frames hit the 50% shrink floor and start to
-   * overlap — that is the caller's call, not something to clamp silently.
+   * Number of seat positions. Default 6. No upper limit: frames shrink until
+   * `seatGap` holds; past ~16 they hit the 50% shrink floor and may overlap.
    */
   seatCount?: number;
   /**
-   * Render a seat by index. Return `null` to skip that position.
+   * Seat content, keyed by slot index — the only way to render a seat.
    *
-   * **This is the only way to render a seat**, and a function rather than an
-   * array of nodes because it is strictly the more capable form: it hands you
-   * `box`, the centre and the frame size the ring was laid out for (after the
-   * auto-shrink), which an array of nodes cannot reach. There used to be a
-   * `seats` array next to it; it was the same call site with less information,
-   * one precedence rule nobody knew, and two things to document.
+   * - `(index, box) => node`: `box` is the seat's centre plus the frame size
+   *   the ring laid out (after auto-shrink);
+   * - `{ [index]: node }`: declarative; a missing key renders nothing.
    *
    * ```tsx
-   * renderSeat={(i, box) => (
-   *   <Seat width={box.width} height={box.height} isActive={activeSeat === i} />
-   * )}
+   * renderSeat={(i, box) => <Seat width={box.width} height={box.height} isActive={me === i} />}
+   * renderSeat={{ 0: <Seat isActive header="You" /> }}
    * ```
    *
-   * A bare `<Seat />` needs no props at all: the table tells every `Seat`
-   * inside it the frame size through context, so `box` is only for content you
-   * position yourself.
-   *
-   * The table tells you *where* the seat is, never *what it is*: no `isYou`, no
-   * active/winner flag. Those are yours to pass to `Seat` — see `renderOverlay`
-   * for the decorations that used to live here.
+   * The table positions each seat on its point, whatever size you return. It
+   * never says what a seat *is* — no `isYou`, no active/winner flag; those are
+   * yours to pass to `<Seat>`.
    */
-  renderSeat?: (index: number, box: SeatBox) => ReactNode;
+  renderSeat?: RenderSeat;
   /**
-   * Angle (degrees) of seat 0. Default 90° = directly below the table centre.
-   * On a `ring` the seats advance by `360 / seatCount` from there; on a
-   * rectangle they walk the perimeter from the bottom edge's centre.
+   * Angle of seat 0, in degrees. Default 90° = directly below the centre.
+   * Seats advance by `360 / seatCount` from there (on a rectangle: along the
+   * perimeter from the bottom edge's centre).
    */
   startAngle?: number;
   /**
    * Boundary to draw. Default `"ellipse"`.
+   * - `"ellipse"` — round table.
+   * - `"rect"` — rounded rectangle (`cornerRadius`).
+   * - `"none"` — no rail or felt; seats lay out on the bare design box.
    *
-   * - `"ellipse"` — a round table.
-   * - `"rect"` — a rectangular table with rounded corners (`cornerRadius`).
-   * - `"none"` — no rail and no felt: the design box itself is the surface,
-   *   with the seats laid out on it and nothing drawn behind them.
-   *
-   * This changes the *surface* only. What the table is *for* is the caller's
-   * business, which is why every shape here is parameterised rather than themed.
+   * Surface only — what the table is for is the caller's business.
    */
   shape?: TableShape;
   /** Corner radius of a `rect` table, in design-space px. Default 45% of the short half-extent. */
   cornerRadius?: number;
   /**
-   * Where the seats go. Defaults to the shape's natural placement: a `ring` on
-   * an ellipse, `perimeter` on a rectangle, a `row` on no surface at all.
-   *
-   * `"row"` is the layout a dealer/player arrangement wants — never a ring.
-   * For anything these three cannot express, use `<FitBox>` with `frames.ts`
-   * directly — `DealerTable` is exactly that — or compose it in your own app,
-   * the way the docs' worked examples do (`demo/src/examples/games.tsx`).
+   * Where the seats go. Default: `"ring"` on an ellipse, `"perimeter"` on a
+   * rectangle, `"row"` with `shape="none"`. For anything else, compose
+   * `<FitBox>` + `frames.ts` yourself — `DealerTable` is exactly that.
    */
   seatPlacement?: SeatPlacement;
   /**
-   * Draw the rail, the felt and the rim. `false` gives you the seats and the
-   * geometry with nothing painted behind them, which is what a hairline or
-   * light-themed table wants.
-   *
-   * Defaults to `true`, except with `shape="none"` — no boundary was asked for,
-   * so none is painted. Pass `true` explicitly for a full-bleed backdrop.
+   * Paint rail, felt and rim. Default `true` — except with `shape="none"`,
+   * where it defaults to `false` (pass `true` explicitly for a full-bleed
+   * backdrop). `false` leaves just the seats and the geometry.
    */
-  deck?: boolean;
+  surface?: boolean;
   /**
-   * Decoration drawn across the middle of the felt, e.g. `<span>♠♥♦♣</span>`.
-   *
-   * Nothing is drawn by default. A suit watermark is a card-room decoration, not
-   * part of a table, so a game that is not played on green felt does not inherit
-   * one.
-   *
-   * **It needs a felt**, because a watermark is drawn *on* one: with
-   * `deck={false}` (the default with `shape="none"`) there is nothing for it to
-   * be on, and it is not drawn.
+   * Decoration drawn on the felt, e.g. `<span>♠♥♦♣</span>`. Default none.
+   * Needs a felt: not drawn when `surface={false}`.
    */
   watermark?: ReactNode;
   /** Extra classes for the rail, to restyle or replace it. */
@@ -154,15 +145,20 @@ export interface CardTableProps {
   /** Extra classes for the felt. */
   feltClassName?: string;
   /**
-   * Outlines drawn on the surface, e.g. a betting line. `radius` is a fraction
-   * of the surface, and the drawn ring follows it exactly — the two used to be
-   * derived separately and drifted apart. Empty by default.
+   * Outlines on the surface, e.g. a betting line. `radius` is a fraction of the
+   * surface; a `slots` entry with the same `radius` lands on this ring, per
+   * seat. Default none.
    */
   rings?: TableRing[];
   /**
-   * Content positioned between the centre and each seat, e.g. chips, a bet pill,
-   * a bid. Empty by default: the table draws no line and places nothing unless
-   * you declare it.
+   * Per-seat content on the felt between the centre and the seat — chips, a bet
+   * pill — at `radius` (on a ring table the same number as a `rings` entry puts
+   * it on that ring). `radius` is clamped to the surface: 1 = the rail, so a
+   * slot never lands on the seat frame — that is `renderSeat`, on the ring
+   * outside the rail. This layer is `pointer-events-none`. Default none.
+   *
+   * Content that should move with the seat belongs inside it —
+   * `<Seat below={<ChipStack … />} />` in `renderSeat` — not in a slot.
    */
   slots?: TableSlot[];
   /** Optional content in the middle of the table (cards, a counter, anything). */
@@ -170,86 +166,59 @@ export interface CardTableProps {
   /** Ambient spotlight + felt sheen. Default true. */
   ambient?: boolean;
   /**
-   * Draw the edge glow — a golden halo hugging the rail, at the layer
-   * `boxes.glow` describes. Default false.
-   *
-   * `glow={isMyTurn}` is what this is for, and the table still does not know
-   * what a turn is. Draw it here rather than in `renderOverlay`: the overlay
-   * layer is above the seats, so a halo drawn there sits on top of the seat
-   * frames instead of behind them.
-   *
-   * It is drawn on a table with no felt as well (`deck={false}`, the default
-   * with `shape="none"`), where it hugs the design box — the one decoration
-   * that needs nothing under it.
+   * Edge glow hugging the rail, drawn behind the seats. Default false.
+   * This is where `glow={isMyTurn}` belongs — a halo in `renderOverlay` would
+   * sit above the seat frames. Also drawn with `surface={false}`.
    */
   glow?: boolean;
   /**
-   * Content drawn above the seats, inside the scaled design box
-   * (`pointer-events-none`). This is where the caller puts table-edge effects
-   * and celebrations — the table does not know why anything is happening.
-   *
-   * It is **called** with the geometry the table laid out, so a decoration can
-   * be positioned on the real surface instead of guessed at, and keeps working
-   * when the design box is resized. Ignore the argument when you do not need it;
-   * there used to be a plain-node `overlay` prop next to this one, which
-   * rendered into exactly the same layer with exactly the same wrapper and only
-   * differed by being unable to see the geometry.
+   * Content above the seats — celebrations, annotations — called with the
+   * laid-out geometry so it can be positioned on the real surface.
+   * `pointer-events-none`. Not for the edge glow: use `glow`.
    *
    * ```tsx
    * renderOverlay={() => (won ? <Confetti /> : null)}
    * renderOverlay={({ layout }) => <div style={layout.boxes.felt}>Muck</div>}
    * ```
-   *
-   * **Not** the edge glow. That used to be the example here, and it is why every
-   * caller's "your turn" halo sat on top of the seat frames: this layer is above
-   * the seats. Use `glow` instead — the table draws it behind them.
    */
   renderOverlay?: (geometry: TableOverlayGeometry) => ReactNode;
-  /** Preferred seat frame width. Default 160. */
+  /**
+   * Layout hint for the seat frame size: it sizes the ring and drives the
+   * auto-shrink, and reaches your seats only via `box`. How big a seat is
+   * actually drawn is `renderSeat`'s call. Default 160.
+   */
   seatWidth?: number;
-  /** Preferred seat frame height. Default 176. */
+  /** Same role as `seatWidth`. Default 176. */
   seatHeight?: number;
   /**
-   * Minimum clearance to keep between neighbouring seat frames, in design-space
-   * px. Frames shrink uniformly (down to 50%) until it is honoured, which is what
-   * keeps 9–10 seat tables from looking cramped and what lets 11–16 seat tables
-   * lay out at all. `0` disables it.
-   * Every `Seat` inside the table is told the frame size through context, so a
-   * bare `<Seat />` follows the ring without the size being threaded through.
-   * Default 24.
+   * Minimum clearance between neighbouring seat frames, in design px. Frames
+   * shrink uniformly (floor 50%) until it holds; `0` disables. Default 24.
    */
   seatGap?: number;
   /** Design-space width. Default 1200. */
   designWidth?: number;
   /** Design-space height. Default 900. */
   designHeight?: number;
-  /**
-   * Rail inset as a fraction of the design box (default 164/1200).
-   * Proportional so a custom design box stays in proportion.
-   */
-  marginX?: number;
-  /** Rail inset as a fraction of the design box (default 196/900). */
-  marginY?: number;
+  /** Rail inset as a fraction of the design width. Default 164/1200. */
+  railInsetX?: number;
+  /** Rail inset as a fraction of the design height. Default 196/900. */
+  railInsetY?: number;
   /** Felt inset from the rail, in design-space px. Default 11. */
   feltGap?: number;
   /**
-   * How the design box relates to the container.
-   * - `"design"` (default): scale the fixed design box to fit — preserves the
-   *   proportions but letterboxes non-matching containers.
+   * How the design box fits the container.
+   * - `"design"` (default): scale the fixed design box to fit — keeps
+   *   proportions, letterboxes the rest.
    * - `"container"`: derive the design width from the container's aspect ratio
-   *   (clamped to 0.5–2.5) so the table fills the box instead of letterboxing.
-   *   Use this for phone-portrait layouts.
+   *   (clamped 0.5–2.5) so the table fills it — for phone portrait.
    */
   fit?: "design" | "container";
   /**
-   * How far a **larger** container may enlarge the table. Default `1`: the design
-   * box is a maximum, so a 1600px container draws a 1200px table, centred.
-   *
-   * `maxScale={2}` lets it grow to twice the design size and
-   * `maxScale={Infinity}` fills the container at any size — the pre-0.9.0
-   * behaviour, for a caller who wants the table to track the window.
+   * How far a larger container may enlarge the table. Default `1`: the design
+   * box is a maximum. `maxScale={Infinity}` fills the container at any size.
    */
   maxScale?: number;
+  /** Extra classes for the outer wrapper. */
   className?: string;
 }
 
@@ -292,8 +261,8 @@ function Table({
   cornerRadius,
   seatPlacement,
   // `shape` is destructured above, so the default can read it: no boundary
-  // means nothing to paint. Declaring `deck` before `shape` would break this.
-  deck = shape !== "none",
+  // means nothing to paint. Declaring `surface` before `shape` would break this.
+  surface = shape !== "none",
   watermark,
   railClassName,
   feltClassName,
@@ -306,8 +275,8 @@ function Table({
   seatWidth = DEFAULT_SEAT_W,
   seatHeight = DEFAULT_SEAT_H,
   seatGap = DEFAULT_SEAT_GAP,
-  marginX = DEFAULT_MARGIN_X,
-  marginY = DEFAULT_MARGIN_Y,
+  railInsetX = DEFAULT_RAIL_INSET_X,
+  railInsetY = DEFAULT_RAIL_INSET_Y,
   feltGap = DEFAULT_FELT_GAP,
 }: CardTableProps & { design: DesignBox }) {
   const requested = Math.floor(seatCount);
@@ -328,8 +297,8 @@ function Table({
         count,
         designWidth: design.width,
         designHeight: design.height,
-        marginX,
-        marginY,
+        railInsetX,
+        railInsetY,
         feltGap,
         seatWidth,
         seatHeight,
@@ -343,8 +312,8 @@ function Table({
       count,
       design.width,
       design.height,
-      marginX,
-      marginY,
+      railInsetX,
+      railInsetY,
       feltGap,
       seatWidth,
       seatHeight,
@@ -360,7 +329,7 @@ function Table({
 
   return (
     <>
-      {deck && (
+      {surface && (
         <TableSurface
           layout={layout}
           watermark={watermark}
@@ -376,7 +345,7 @@ function Table({
        * that needs nothing drawn under it: `glow={isMyTurn}` means the same
        * thing on a bare table as on a felted one (see `TableGlow`).
        */}
-      {glow && !deck && <TableGlow layout={layout} />}
+      {glow && !surface && <TableGlow layout={layout} />}
 
       {/* caller-declared outlines: a betting line, a muck ring, a target zone */}
       {rings?.map((ring) => (
@@ -398,29 +367,27 @@ function Table({
       {/* seats */}
       <div className="absolute inset-0 z-20">
         {/*
-         * The context is what gives every `Seat` its frame size: one source for
-         * it (the layout this table computed) instead of CardTable's seatWidth
-         * and Seat's own width being two unrelated numbers that happen to share
-         * a default.
+         * The table positions, it does not size: the wrapper sits ON the seat
+         * point and translate(-50%, -50%) centres whatever renderSeat returns,
+         * whatever its dimensions. The laid-out frame size travels only through
+         * `box`, so a Seat never reads it from a hidden channel.
          */}
-        <SeatSizeContext.Provider value={{ width: seatW, height: seatH }}>
-          {layout.seats.map(({ index, x, y }) => {
-            const box: SeatBox = { index, x, y, width: seatW, height: seatH };
-            const content = renderSeat ? renderSeat(index, box) : null;
-            if (content === null || content === undefined) return null;
-            return (
-              <div
-                key={index}
-                data-part="seat"
-                data-seat={index}
-                className="absolute"
-                style={{ left: `${x - seatW / 2}px`, top: `${y - seatH / 2}px` }}
-              >
-                {content}
-              </div>
-            );
-          })}
-        </SeatSizeContext.Provider>
+        {layout.seats.map(({ index, x, y }) => {
+          const box: SeatBox = { index, x, y, width: seatW, height: seatH };
+          const content = typeof renderSeat === "function" ? renderSeat(index, box) : (renderSeat?.[index] ?? null);
+          if (content === null || content === undefined) return null;
+          return (
+            <div
+              key={index}
+              data-part="seat"
+              data-seat={index}
+              className="absolute"
+              style={{ left: `${x}px`, top: `${y}px`, transform: "translate(-50%, -50%)" }}
+            >
+              {content}
+            </div>
+          );
+        })}
       </div>
 
       {/* caller-declared slots: one piece of content per seat, out toward it */}
@@ -452,7 +419,7 @@ function Table({
       )}
 
       {/* outer rim highlight */}
-      {deck && <TableRim layout={layout} />}
+      {surface && <TableRim layout={layout} />}
     </>
   );
 }

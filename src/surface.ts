@@ -45,8 +45,8 @@ export interface SurfaceOptions {
   designWidth: number;
   designHeight: number;
   /** Rail inset as a fraction of the design box, per axis. */
-  marginX: number;
-  marginY: number;
+  railInsetX: number;
+  railInsetY: number;
   /** Felt inset from the rail, in design-space px. */
   feltGap: number;
   /** Rim highlight inset from the rail, in design-space px. */
@@ -84,7 +84,7 @@ export const DEFAULT_CORNER_FRACTION = 0.45;
 /**
  * The surface for a design box and a shape.
  *
- * `marginX` / `marginY` are fractions of the design box rather than px, so a
+ * `railInsetX` / `railInsetY` are fractions of the design box rather than px, so a
  * custom design box keeps its proportions — the same rule the rest of the
  * layout uses.
  */
@@ -108,8 +108,8 @@ export function tableSurface(opts: SurfaceOptions): TableSurface {
     };
   }
 
-  const rx = Math.max(0, cx - opts.marginX * opts.designWidth);
-  const ry = Math.max(0, cy - opts.marginY * opts.designHeight);
+  const rx = Math.max(0, cx - opts.railInsetX * opts.designWidth);
+  const ry = Math.max(0, cy - opts.railInsetY * opts.designHeight);
   // A rectangle's corners: a fraction of the short half-extent keeps the shape
   // rounded-but-rectangular at any aspect ratio. The ellipse ignores it.
   const cornerRadius =
