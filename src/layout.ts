@@ -37,8 +37,8 @@ import {
 export const DESIGN_W = 1200;
 export const DESIGN_H = 900;
 /** Rail inset as a fraction of the design box (164/1200, 196/900). */
-export const DEFAULT_MARGIN_X = 164 / DESIGN_W;
-export const DEFAULT_MARGIN_Y = 196 / DESIGN_H;
+export const DEFAULT_RAIL_INSET_X = 164 / DESIGN_W;
+export const DEFAULT_RAIL_INSET_Y = 196 / DESIGN_H;
 /** Gap between the rail and the felt, in design-space px. */
 export const DEFAULT_FELT_GAP = 11;
 /** Default minimum clearance between neighbouring seat frames. */
@@ -54,6 +54,11 @@ export const GLOW_GAP = 2;
 export const MIN_SLOT_RADIUS = 0;
 /** Smallest fraction of the preferred seat size the auto-shrink will go to. */
 export const SEAT_SHRINK_FLOOR = 0.5;
+/**
+ * How far past the straddling offset the seat ring rides, in design-space px:
+ * seat frames overlap the rail instead of exactly kissing it.
+ */
+const SEAT_RING_OVERHANG = 6;
 /** Fraction of its container a row of frames may span before it starts shrinking. */
 export const ROW_FRACTION = 0.94;
 
@@ -66,8 +71,8 @@ export interface LayoutOptions {
   designWidth: number;
   designHeight: number;
   /** Rail inset as a fraction of `designWidth` / `designHeight` (0..0.5). */
-  marginX: number;
-  marginY: number;
+  railInsetX: number;
+  railInsetY: number;
   /** Felt inset from the rail, in design-space px. */
   feltGap: number;
   /** Preferred (maximum) seat frame size. */
@@ -144,17 +149,17 @@ export interface Layout {
 export function tableRadii(
   designWidth: number,
   designHeight: number,
-  marginX: number,
-  marginY: number,
+  railInsetX: number,
+  railInsetY: number,
 ): { rx: number; ry: number } {
   return {
-    rx: Math.max(0, designWidth / 2 - marginX * designWidth),
-    ry: Math.max(0, designHeight / 2 - marginY * designHeight),
+    rx: Math.max(0, designWidth / 2 - railInsetX * designWidth),
+    ry: Math.max(0, designHeight / 2 - railInsetY * designHeight),
   };
 }
 
 /**
- * Radii of the seat ring. Seats ride the ring at `+ seatSize / 2 + 6`, so the
+ * Radii of the seat ring. Seats ride the ring at `+ seatSize / 2 + SEAT_RING_OVERHANG`, so the
  * frames straddle the rail, but never past the design box (seats at the extreme
  * left / right / top / bottom used to be clipped in narrow layouts).
  */
@@ -167,8 +172,8 @@ export function seatRingRadii(
   seatH: number,
   feltGap: number,
 ): { rx: number; ry: number } {
-  const rx = Math.min(tableRx - feltGap + seatW / 2 + 6, designWidth / 2 - seatW / 2);
-  const ry = Math.min(tableRy - feltGap + seatH / 2 + 6, designHeight / 2 - seatH / 2);
+  const rx = Math.min(tableRx - feltGap + seatW / 2 + SEAT_RING_OVERHANG, designWidth / 2 - seatW / 2);
+  const ry = Math.min(tableRy - feltGap + seatH / 2 + SEAT_RING_OVERHANG, designHeight / 2 - seatH / 2);
   return { rx: Math.max(0, rx), ry: Math.max(0, ry) };
 }
 
@@ -219,7 +224,7 @@ export function defaultSeatPlacement(shape: TableShape): SeatPlacement {
 /** Every seat frame for one configuration, before the auto-shrink. */
 function seatFramesFor(opts: LayoutOptions, shape: TableShape, seatW: number, seatH: number): FrameBox[] {
   const placement = opts.seatPlacement ?? defaultSeatPlacement(shape);
-  const { rx, ry } = tableRadii(opts.designWidth, opts.designHeight, opts.marginX, opts.marginY);
+  const { rx, ry } = tableRadii(opts.designWidth, opts.designHeight, opts.railInsetX, opts.railInsetY);
   const cx = opts.designWidth / 2;
   const cy = opts.designHeight / 2;
   const ring = seatRingRadii(opts.designWidth, opts.designHeight, rx, ry, seatW, seatH, opts.feltGap);
@@ -303,8 +308,8 @@ export function layoutTable(opts: LayoutOptions): Layout {
     shape,
     designWidth: opts.designWidth,
     designHeight: opts.designHeight,
-    marginX: opts.marginX,
-    marginY: opts.marginY,
+    railInsetX: opts.railInsetX,
+    railInsetY: opts.railInsetY,
     feltGap: opts.feltGap,
     rimGap: opts.rimGap ?? RIM_GAP,
     glowGap: opts.glowGap ?? GLOW_GAP,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ellipsePoint, ringPoints, seatAngle } from "../src/geometry";
+import { ellipsePoint, ringPoints, seatAngle, wrapDegrees } from "../src/geometry";
 
 describe("seatAngle", () => {
   it("puts seat 0 at startAngle and divides 360 evenly", () => {
@@ -10,9 +10,16 @@ describe("seatAngle", () => {
     expect(seatAngle(1, 2)).toBe(270);
   });
 
+  it("wraps into [0, 360) — seat 5 of 6 is 30°, not 390°", () => {
+    expect(seatAngle(5, 6)).toBe(30);
+    expect(seatAngle(0, 4, 450)).toBe(90);
+    expect(wrapDegrees(390)).toBe(30);
+    expect(wrapDegrees(-90)).toBe(270);
+  });
+
   it("spreads 2–10 seats without duplication", () => {
     for (let n = 2; n <= 10; n++) {
-      const angles = Array.from({ length: n }, (_, i) => seatAngle(i, n) % 360);
+      const angles = Array.from({ length: n }, (_, i) => seatAngle(i, n));
       expect(new Set(angles.map((a) => a.toFixed(6))).size, `${n} seats`).toBe(n);
     }
   });
@@ -20,7 +27,8 @@ describe("seatAngle", () => {
   it("honours startAngle", () => {
     expect(seatAngle(0, 4, 0)).toBe(0);
     expect(seatAngle(2, 4, 0)).toBe(180);
-    expect(seatAngle(0, 4, -90)).toBe(-90);
+    // wrapped into [0, 360), whatever startAngle is
+    expect(seatAngle(0, 4, -90)).toBe(270);
   });
 
   it("normalises degenerate seat counts instead of dividing by NaN/0", () => {
@@ -30,8 +38,9 @@ describe("seatAngle", () => {
     }
     // floor'd, never below 1
     expect(seatAngle(0, 2.9)).toBe(90);
-    expect(seatAngle(0, 0)).toBe(90 + 0);
-    expect(seatAngle(1, 0)).toBe(90 + 360);
+    expect(seatAngle(0, 0)).toBe(90);
+    // one seat: index 1 is 450° raw, wrapped back onto 90°
+    expect(seatAngle(1, 0)).toBe(90);
   });
 });
 

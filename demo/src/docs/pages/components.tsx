@@ -8,12 +8,13 @@ import {
   Confetti,
   Counter,
   DEFAULT_FELT_GAP,
-  DEFAULT_MARGIN_X,
-  DEFAULT_MARGIN_Y,
+  DEFAULT_RAIL_INSET_X,
+  DEFAULT_RAIL_INSET_Y,
   DESIGN_H,
   DESIGN_W,
   FitBox,
   PlayingCard,
+  FAN_OVERLAP,
   fanOverlap,
   Seat,
   layoutTable,
@@ -278,8 +279,8 @@ function SeatGapDemo() {
     count,
     designWidth: DESIGN_W,
     designHeight: DESIGN_H,
-    marginX: DEFAULT_MARGIN_X,
-    marginY: DEFAULT_MARGIN_Y,
+    railInsetX: DEFAULT_RAIL_INSET_X,
+    railInsetY: DEFAULT_RAIL_INSET_Y,
     feltGap: DEFAULT_FELT_GAP,
     seatWidth: 240,
     seatHeight: 112,
@@ -340,13 +341,13 @@ const PLAYGROUND_INITIAL: Record<string, number | boolean | string> = {
   seatGap: 24,
   designWidth: DESIGN_W,
   designHeight: DESIGN_H,
-  marginX: DEFAULT_MARGIN_X,
-  marginY: DEFAULT_MARGIN_Y,
+  railInsetX: DEFAULT_RAIL_INSET_X,
+  railInsetY: DEFAULT_RAIL_INSET_Y,
   feltGap: DEFAULT_FELT_GAP,
   cornerRadius: 120,
   shape: "ellipse",
   seatPlacement: "ring",
-  deck: true,
+  surface: true,
   ambient: true,
   fit: "design",
   // the cap the playground's slider can reach; 1 is the library's default
@@ -373,8 +374,8 @@ function CardTablePlayground() {
     count,
     designWidth: num("designWidth"),
     designHeight: num("designHeight"),
-    marginX: num("marginX"),
-    marginY: num("marginY"),
+    railInsetX: num("railInsetX"),
+    railInsetY: num("railInsetY"),
     feltGap: num("feltGap"),
     seatWidth: num("seatWidth"),
     seatHeight: num("seatHeight"),
@@ -457,13 +458,13 @@ function CardTablePlayground() {
           seatGap={num("seatGap")}
           designWidth={num("designWidth")}
           designHeight={num("designHeight")}
-          marginX={num("marginX")}
-          marginY={num("marginY")}
+          railInsetX={num("railInsetX")}
+          railInsetY={num("railInsetY")}
           feltGap={num("feltGap")}
           cornerRadius={num("cornerRadius")}
           shape={v.shape as TableShape}
           seatPlacement={v.seatPlacement as SeatPlacement}
-          deck={bool("deck")}
+          surface={bool("surface")}
           ambient={bool("ambient")}
           fit={v.fit as "design" | "container"}
           className={bool("className") ? "outline-dashed outline-1 outline-amber-400/60" : undefined}
@@ -502,9 +503,9 @@ export function CardTablePage() {
   const [turn, setTurn] = useState(true);
   const [winner, setWinner] = useState(false);
 
-  // `seatAngle` is deliberately unwrapped — seat 5 of 6 is 390° — but a readout
-  // for humans should stay in 0–360.
-  const angles = Array.from({ length: count }, (_, i) => `${(((seatAngle(i, count) % 360) + 360) % 360).toFixed(0)}°`).join(" / ");
+  // `seatAngle` returns the angle already wrapped into [0, 360) — seat 5 of 6
+  // is 30°, not 390° — so the readout needs no normalising.
+  const angles = Array.from({ length: count }, (_, i) => `${seatAngle(i, count).toFixed(0)}°`).join(" / ");
 
   return (
     <>
@@ -637,13 +638,13 @@ export function CardTablePage() {
             with <Prop>cornerRadius</Prop>, or <Prop>&quot;none&quot;</Prop> for no surface at all — and{" "}
             <Prop>seatPlacement</Prop> picks where the seats go: a <Prop>ring</Prop>, a rectangle&apos;s{" "}
             <Prop>perimeter</Prop>, or a <Prop>row</Prop>. Mixing them is allowed: a rectangle with its seats on a
-            ring, a rectangle with no felt. <Prop>deck</Prop> draws the rail and felt (on by default, except with{" "}
+            ring, a rectangle with no felt. <Prop>surface</Prop> draws the rail and felt (on by default, except with{" "}
             <Prop>shape=&quot;none&quot;</Prop>).
           </>
         }
         previewClassName="p-6 overflow-x-auto"
         align="start"
-        code={`<CardTable shape="rect" seatPlacement="perimeter" cornerRadius={60} deck />
+        code={`<CardTable shape="rect" seatPlacement="perimeter" cornerRadius={60} surface />
 <CardTable shape="none" seatPlacement="row" />`}
       >
         <div className="flex gap-6">
@@ -713,10 +714,10 @@ export function CardTablePage() {
   seatWidth={160} seatHeight={176}         // preferred frame
   seatGap={24}                             // clearance, auto-shrink
   designWidth={1200} designHeight={900}    // the design box
-  marginX={164 / 1200} marginY={196 / 900} // rail inset
+  railInsetX={164 / 1200} railInsetY={196 / 900} // rail inset
   feltGap={11}                             // felt inset
   shape="ellipse" cornerRadius={120}       // the boundary
-  seatPlacement="ring" deck                // where the seats go, draw the felt
+  seatPlacement="ring" surface                // where the seats go, draw the felt
   fit="design" ambient                     // scaling, spotlight + shimmer
   renderOverlay={({ layout }) => (…)}      // the ring, the confetti — your call
 />`}
@@ -1175,12 +1176,16 @@ const handOf = (codes: (string | null)[], size: CardSize = "md", fourColor = fal
 export function CardRowPage() {
   const [street, setStreet] = useState(3);
   const [round, setRound] = useState(1);
-  const [fit, setFit] = useState(160);
-  const [arc, setArc] = useState(20);
-  // The two numbers a hand that has to fit a frame is made of: the size comes from
-  // `cardSizeFor`, the spacing from `fanOverlap`, and the row is told neither.
-  const overlap = fanOverlap({ count: FAN_HAND.length, cardWidth: CARD_WIDTH.sm, fitWidth: fit });
-  const handWidth = FAN_HAND.length * CARD_WIDTH.sm - (FAN_HAND.length - 1) * overlap;
+  const [overlapPx, setOverlapPx] = useState(28);
+  const [arc, setArc] = useState(30);
+  const [frame, setFrame] = useState(200);
+  const cardWidth = CARD_WIDTH.sm;
+  const fanWidth = FAN_HAND.length * cardWidth - (FAN_HAND.length - 1) * overlapPx;
+  // A hand that has to fit a frame: `fanOverlap` answers with the px to tuck under, and it only
+  // asks for more than its own default when the hand would otherwise overflow.
+  const fitOverlap = fanOverlap({ count: FAN_HAND.length, cardWidth, fitWidth: frame });
+  const fitWidthOut = FAN_HAND.length * cardWidth - (FAN_HAND.length - 1) * fitOverlap;
+  const squeezed = fitOverlap > FAN_OVERLAP * cardWidth + 1e-6;
   const hands = [
     SAMPLE.hand,
     ["Qd", "Jc"],
@@ -1284,57 +1289,79 @@ export function CardRowPage() {
         </div>
       </Demo>
 
-      <Api slug="card-row" />
-
-      <H2>Arc, and a hand that fits</H2>
-      <p className="mt-3 text-sm leading-relaxed text-neutral-300">
-        <Prop>arc</Prop> splays a hand by turning each card about a pivot below the row — the tops come
-        apart, the bottoms stay together. <Prop>overlap</Prop> is the spacing, in px: it pulls each card
-        under the one before it, and it replaces the row&apos;s gap. Neither needs the row to know how wide
-        a card is, which is why neither is a prop called <Prop>size</Prop> — <Prop>fanOverlap</Prop> does
-        that arithmetic. Give it a card width and the frame the hand has to fit, and it answers with the px
-        to tuck under; <Prop>cardSizeFor</Prop> answers the size beside it.
-      </p>
       <Demo
-        title="A hand, held"
+        title="Overlap and arc"
         description={
           <>
-            Drag the width: <Prop>fanOverlap</Prop> is recomputed on every render and the row is simply
-            handed the answer. The size is <Prop>cardSizeFor</Prop>&apos;s, the spacing is{" "}
-            <Prop>fanOverlap</Prop>&apos;s, and the row is told neither a size nor a frame.
+            <Prop>overlap</Prop> is a length in px: each card is pulled under the one before it by that
+            much, and it replaces the row&apos;s gap. <Prop>arc</Prop> is degrees, spread across the hand —
+            each card turns by its share of it about a pivot below the row, so the bottoms stay together
+            and the tops come apart. Two props, two questions: how tight the hand is (
+            <Prop>overlap</Prop>, which is layout) and how much it is fanned (<Prop>arc</Prop>, which is
+            decoration).
           </>
         }
-        code={`const size = cardSizeFor(frame, hand.length);           // "xs" for 13 cards in 160px
-const overlap = fanOverlap({ count: hand.length, cardWidth: CARD_WIDTH[size], fitWidth: frame.width });
-
-<CardRow arc={20} overlap={overlap}>
-  {hand.map((c, i) => <PlayingCard key={i} card={c} size={size} />)}
+        code={`<CardRow overlap={28} arc={30}>
+  {hand.map((c, i) => <PlayingCard key={i} card={c} size="sm" />)}
 </CardRow>`}
       >
-        <div className="flex flex-col items-center gap-5">
+        <div className="flex flex-col items-center gap-4">
           <Row className="justify-center">
-            <Stepper label="fit width" value={fit} min={120} max={420} step={10} onChange={setFit} />
+            <Stepper label="overlap" value={overlapPx} min={0} max={36} step={2} onChange={setOverlapPx} />
             <Stepper label="arc" value={arc} min={0} max={60} step={2} onChange={setArc} />
           </Row>
-          <CardRow arc={arc} overlap={overlap}>
+          <CardRow overlap={overlapPx} arc={arc}>
             {handOf(FAN_HAND, "sm")}
           </CardRow>
+          <Field label="the row:" value={`13 cards at ${cardWidth}px, ${fanWidth}px wide`} />
+        </div>
+      </Demo>
+
+      <Demo
+        title="A hand that has to fit"
+        description={
+          <>
+            A row is as wide as its children and is never told how wide a card is, so a hand that has to
+            fit a frame is arithmetic you do: <Prop>fanOverlap</Prop> takes the count, the card width and
+            the frame, and answers with the px to tuck under. Drag the frame the hand is drawn in — while
+            it would not fit, the hand takes the overlap it needs and lands exactly frame-wide; past that
+            it keeps <Prop>FAN_OVERLAP</Prop> (0.55 of a card) and stops shrinking. Sizing the{" "}
+            <em>cards</em> for a frame is a separate question with its own answer,{" "}
+            <Prop>cardSizeFor</Prop>.
+          </>
+        }
+        code={`const overlap = fanOverlap({ count: hand.length, cardWidth: CARD_WIDTH.sm, fitWidth: frame });
+
+{/* the frame the hand has to fit; the row is handed the answer and nothing else */}
+<div style={{ width: frame, height: 120 }} className="mx-auto flex items-center justify-center rounded-lg border border-dashed border-white/20">
+  <CardRow overlap={overlap}>
+    {hand.map((c, i) => <PlayingCard key={i} card={c} size="sm" />)}
+  </CardRow>
+</div>`}
+      >
+        <div className="flex flex-col items-center gap-4">
+          <Stepper label="frame width" value={frame} min={140} max={420} step={10} onChange={setFrame} />
+          <div
+            className="flex items-center justify-center rounded-lg border border-dashed border-white/20"
+            style={{ width: frame, height: 120 }}
+          >
+            <CardRow overlap={fitOverlap}>{handOf(FAN_HAND, "sm")}</CardRow>
+          </div>
           <Field
             label="fanOverlap:"
-            value={`${overlap.toFixed(1)}px tucked under a ${CARD_WIDTH.sm}px card · the hand is ${handWidth.toFixed(0)}px wide`}
+            value={`${fitOverlap.toFixed(1)}px under each card${
+              squeezed ? " (what the frame needs)" : " (the default — the frame has room)"
+            } · the hand is ${fitWidthOut.toFixed(0)}px in a ${frame}px frame`}
           />
         </div>
       </Demo>
 
-      <H2>Dealing a hand, turning a board over</H2>
-      <p className="mt-3 text-sm leading-relaxed text-neutral-300">
-        <Prop>CardRow</Prop> deals: <Prop>enter=&quot;deal&quot;</Prop> slides a hand in. Turning a board over is not
-        the row&apos;s to do — a turn is a card leaving its back for its face, and the row never held the back — so the
-        card turns, and the row is handed the children that do it — five positions, a <Prop>CardSlot</Prop> where the
-        board has not dealt yet. There used to be two components
-        for dealing, named after one game&apos;s words for each; they are gone.
+      <p className="mt-8 max-w-[70ch] text-sm leading-relaxed text-neutral-400">
+        <Prop>CardRow</Prop> deals — <Prop>enter=&quot;deal&quot;</Prop> slides a hand in — and turning a
+        board over is not the row&apos;s to do: a turn is a card leaving its back for its face, and the row
+        never held the back. So the card turns, and the row is handed the children that do it. The two
+        components that used to deal cards, named after one game&apos;s word for each, are gone.
       </p>
-
       <Demo
         title="A hand, dealt"
         description={
@@ -1389,6 +1416,7 @@ const overlap = fanOverlap({ count: hand.length, cardWidth: CARD_WIDTH[size], fi
           </Row>
         </div>
       </Demo>
+      <Api slug="card-row" />
     </>
   );
 }

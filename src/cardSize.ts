@@ -31,7 +31,12 @@ export interface CardSizeFit {
   gap?: number;
   /** Padding inside the frame, on each side — `Seat`'s `p-2`. Default 8. */
   padding?: number;
-  /** Room the frame spends on everything else: a header row, a footer row, the gaps between them. Default 44. */
+  /**
+   * Room the frame spends on everything else: a header row, a footer row, the
+   * gaps between them. Default 44 — an estimate of `Seat`'s chrome that only
+   * reading `Seat` can check; `gap` and `padding` are pinned to their classes
+   * by tests/card-sizes.test.tsx.
+   */
   chrome?: number;
 }
 

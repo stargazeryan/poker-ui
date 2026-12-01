@@ -90,8 +90,8 @@ export {
 
 export {
   DEFAULT_FELT_GAP,
-  DEFAULT_MARGIN_X,
-  DEFAULT_MARGIN_Y,
+  DEFAULT_RAIL_INSET_X,
+  DEFAULT_RAIL_INSET_Y,
   DEFAULT_SEAT_GAP,
   DEFAULT_SEAT_H,
   DEFAULT_SEAT_W,
@@ -161,6 +161,7 @@ export {
 export {
   CardTable,
   type CardTableProps,
+  type RenderSeat,
   type SeatBox,
   type TableOverlayGeometry,
   type TableRing,

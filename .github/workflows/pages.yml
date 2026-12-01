@@ -1,4 +1,4 @@
-name: Deploy demo to GitHub Pages
+name: Deploy the docs site to GitHub Pages
 
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci --include=dev
-      # Don't publish a demo for a red build.
+      # Don't publish the docs site for a red build.
       - run: npm run typecheck
       - run: npm test
       # docs:build compiles the package first, then builds the docs against

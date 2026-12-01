@@ -9,8 +9,10 @@ import { type ChipSize } from "../sizes";
  */
 export type { ChipSize } from "../sizes";
 
-/** Chip width in px. Height is 0.625x that, so a chip sits on a table like a disc. */
+/** Chip width in px. */
 const CHIP_WIDTH: Record<ChipSize, number> = { sm: 22, md: 30, lg: 42 };
+/** Height as a fraction of width, so a chip sits on a table like a disc — matches the 48×30 viewBox. */
+const CHIP_ASPECT = 0.625;
 
 /** Eight edge spots, evenly spaced around the rim. */
 const SPOT_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
@@ -76,7 +78,7 @@ export function Chip({
   return (
     <svg
       width={width}
-      height={width * 0.625}
+      height={width * CHIP_ASPECT}
       viewBox="0 0 48 30"
       role="img"
       aria-label={label ?? (value !== undefined ? `${value} chip` : "chip")}

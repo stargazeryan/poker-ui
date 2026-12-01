@@ -175,9 +175,13 @@ describe("a table type knows nothing but its shape", () => {
     for (const name of ["components/CardTable.tsx", "tables/DealerTable.tsx"]) {
       expect(readFileSync(join(SRC, name), "utf8"), `${name} declares one`).not.toMatch(arrayOrNodeForm);
     }
-    // and the surviving spelling is a function that gets the geometry
+    // and the surviving spelling is the one render prop, in either of its two
+    // forms — a function that gets the geometry, or a slot-indexed record
     const table = readFileSync(join(SRC, "components", "CardTable.tsx"), "utf8");
-    expect(table).toMatch(/renderSeat\?:\s*\(index: number, box: SeatBox\) => ReactNode/);
+    expect(table).toMatch(/renderSeat\?:\s*RenderSeat/);
+    expect(table).toMatch(
+      /type RenderSeat = \(\(index: number, box: SeatBox\) => ReactNode\) \| Partial<Record<number, ReactNode>>/,
+    );
     expect(table).toMatch(/renderOverlay\?:\s*\(geometry: TableOverlayGeometry\) => ReactNode/);
   });
 

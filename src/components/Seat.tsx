@@ -97,12 +97,13 @@ export interface SeatProps {
   topCenter?: ReactNode;
 
   /**
-   * Frame width. Defaults to the size the surrounding `CardTable` laid out for
-   * this seat, or 160 outside a table — the table is the one that knows how much
-   * room the ring has.
+   * Frame width. Default 160 — or the size a composite table (e.g.
+   * `DealerTable`) laid out for this position via `SeatSizeContext`. `CardTable`
+   * provides nothing: draw at the laid-out frame by passing `box.width` from
+   * `renderSeat`, or any size you like.
    */
   width?: number;
-  /** Frame height. Defaults to the laid-out size, or 176 outside a table. */
+  /** Frame height. Default 176, or the laid-out size via `SeatSizeContext`. */
   height?: number;
   className?: string;
   /** Extra classes for the inner frame, to override visuals. */

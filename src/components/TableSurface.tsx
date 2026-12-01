@@ -167,7 +167,7 @@ export function TableSurface({
  * It is a component of its own because it is the one decoration that needs
  * nothing drawn under it. `CardTable` and `DealerTable` render it directly when
  * the caller asks for a glow on a table with no rail and no felt —
- * `shape="none"`, where `deck` is off and `TableSurface` never runs — so
+ * `shape="none"`, where `surface` is off and `TableSurface` never runs — so
  * `glow={isMyTurn}` means the same thing on every shape instead of silently
  * doing nothing on one of them.
  */

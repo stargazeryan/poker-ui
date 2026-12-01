@@ -188,7 +188,7 @@ to place.
   seats walk its perimeter by arc length instead of an angle, so a wide table
   does not bunch four seats into its corners.
 - `"none"` — no rail, no felt, no rim. The design box is the table, and the seats
-  are laid out in it. Pass `deck={true}` explicitly for a full-bleed backdrop.
+  are laid out in it. Pass `surface={true}` explicitly for a full-bleed backdrop.
 
 `seatPlacement` (`"ring" | "perimeter" | "row"`) can be set independently, e.g. a
 rectangle with its seats on a ring.
@@ -206,7 +206,7 @@ tables cannot drift. The short version:
 
 | Component | Props |
 | --- | --- |
-| `CardTable` | `seatCount`, `renderSeat(i, box)`, `startAngle`, `shape`, `cornerRadius`, `seatPlacement`, `deck`, `watermark`, `railClassName`, `feltClassName`, `rings`, `slots`, `center`, `ambient`, `renderOverlay(geometry)`, `seatWidth`, `seatHeight`, `seatGap`, `designWidth`, `designHeight`, `marginX`, `marginY`, `feltGap`, `fit`, `className` |
+| `CardTable` | `seatCount`, `renderSeat(i, box)`, `startAngle`, `shape`, `cornerRadius`, `seatPlacement`, `surface`, `watermark`, `railClassName`, `feltClassName`, `rings`, `slots`, `center`, `ambient`, `renderOverlay(geometry)`, `seatWidth`, `seatHeight`, `seatGap`, `designWidth`, `designHeight`, `railInsetX`, `railInsetY`, `feltGap`, `fit`, `className` |
 | `RoundTable` / `SquareTable` | the same minus the shape knobs they already decided |
 | `DealerTable` | `head`, `headWidth`, `headHeight`, `headY`, `renderHand(i, box)`, `handCount`, `handWidth`, `handHeight`, `handGap`, `handY`, `designWidth`, `designHeight`, `fit`, `renderOverlay(geometry)`, `className` |
 | `FitBox` | `designWidth`, `designHeight`, `fit`, `children` (**called** with `{ width, height, scale }`), `className` |
@@ -246,13 +246,6 @@ concern:
 | `motion` | `COUNT_UP_MS`, `STAGGER_MS` |
 | misc | `cn`, `nextSeatIndex` |
 
-`cn` is the one export there that is not a rule of the game: it joins class names and
-lets the **last** of two conflicting Tailwind utilities win (`twMerge` from
-`tailwind-merge`). Every component passes your `className` through it last, so a
-utility you set really does override ours of the same kind — `max-w-lg` beats a
-default `max-w-sm` — instead of both landing in the class list for the generated
-stylesheet's order to sort out.
-
 ## Two entry points
 
 ```tsx
@@ -291,7 +284,7 @@ a real size and the numbers below are real px at 1:1.
 | Prop | Default | Meaning |
 | --- | --- | --- |
 | `designWidth` / `designHeight` | `1200` / `900` | the design size, in CSS px — a **maximum** |
-| `marginX` / `marginY` | `164/1200`, `196/900` | rail inset, as a **fraction** of the box |
+| `railInsetX` / `railInsetY` | `164/1200`, `196/900` | rail inset, as a **fraction** of the box |
 | `feltGap` | `11` | felt inset from the rail, design-space px |
 | `seatWidth` / `seatHeight` | `160` / `176` | **preferred** seat frame size |
 | `seatGap` | `24` | minimum clearance between neighbouring frames |
@@ -424,9 +417,9 @@ Two things are deliberately not tokens of ours:
 - the **card face** and the standard deck's ink — white stock, red hearts and
   diamonds, black spades and clubs — are Tailwind's palette rather than a token,
   because they are what a playing card looks like rather than what the table
-  looks like. Restyle them with `className` (and `frameClassName` on `Seat`) — merged
-  last, so your utilities beat ours of the same kind — and reach for `fourColor` on
-  `PlayingCard` when the suit has to be carried by more than red-versus-black.
+  looks like. Restyle them with `className` (and `frameClassName` on `Seat`), and
+  reach for `fourColor` on `PlayingCard` when the suit has to be carried by more
+  than red-versus-black.
 
 ## Docs site and development
 
@@ -438,6 +431,14 @@ npm run docs:build    # builds the package, then the site against dist/
 `docs:build` compiles the package first and then builds the site against
 `dist/index.js` rather than `src`, so the deployed site runs the artefact
 consumers actually get.
+
+`PAGES_BASE` is the site's base URL (default `/`). CI builds with
+`PAGES_BASE=/poker-ui/` for GitHub Pages. Locally, build with
+`PAGES_BASE=./ npm run docs:build` to emit *relative* asset URLs
+(`./assets/…`), so `demo/dist/index.html` opens from any subpath — e.g. Live
+Server serving the repo root. With the default `/` the page only works when
+the site is served from the server's root, and `/assets/…` 404s everywhere
+else (a blank page).
 
 ```bash
 npm install --include=dev

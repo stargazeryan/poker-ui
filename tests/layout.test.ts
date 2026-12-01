@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_MARGIN_X,
-  DEFAULT_MARGIN_Y,
+  DEFAULT_RAIL_INSET_X,
+  DEFAULT_RAIL_INSET_Y,
   DEFAULT_SEAT_GAP,
   DESIGN_H,
   DESIGN_W,
@@ -27,8 +27,8 @@ const base: LayoutOptions = {
   count: 6,
   designWidth: DESIGN_W,
   designHeight: DESIGN_H,
-  marginX: DEFAULT_MARGIN_X,
-  marginY: DEFAULT_MARGIN_Y,
+  railInsetX: DEFAULT_RAIL_INSET_X,
+  railInsetY: DEFAULT_RAIL_INSET_Y,
   feltGap: 11,
   seatWidth: 160,
   seatHeight: 176,
@@ -297,9 +297,9 @@ describe("proportional margins", () => {
   it("scales the rail inset with the design box instead of collapsing it", () => {
     const wide = layoutTable({ ...base, designWidth: 1600, designHeight: 900 });
     // 1600/2 - 0.1367*1600
-    expect(wide.tableRx).toBeCloseTo(800 - DEFAULT_MARGIN_X * 1600, 6);
+    expect(wide.tableRx).toBeCloseTo(800 - DEFAULT_RAIL_INSET_X * 1600, 6);
     const narrow = layoutTable({ ...base, designWidth: 640, designHeight: 900 });
-    expect(narrow.tableRx).toBeCloseTo(320 - DEFAULT_MARGIN_X * 640, 6);
+    expect(narrow.tableRx).toBeCloseTo(320 - DEFAULT_RAIL_INSET_X * 640, 6);
     expect(narrow.tableRx).toBeGreaterThan(0);
   });
 

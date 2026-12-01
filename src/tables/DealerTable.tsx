@@ -5,8 +5,8 @@ import { TableGlow, TableRim, TableSurface } from "../components/TableSurface";
 import { fitFrameScale, fitRowScale, rowFrames, type FrameBox } from "../frames";
 import {
   DEFAULT_FELT_GAP,
-  DEFAULT_MARGIN_X,
-  DEFAULT_MARGIN_Y,
+  DEFAULT_RAIL_INSET_X,
+  DEFAULT_RAIL_INSET_Y,
   DESIGN_H,
   DESIGN_W,
   GLOW_GAP,
@@ -116,7 +116,7 @@ export interface DealerTableProps {
    * Draw the rail, the felt and the rim. Defaults to `true`, except with
    * `shape="none"`, where no boundary was asked for.
    */
-  deck?: boolean;
+  surface?: boolean;
   /** Ambient spotlight + felt sheen. Default true. */
   ambient?: boolean;
   /**
@@ -124,13 +124,13 @@ export interface DealerTableProps {
    * Default false. `glow={isDealersTurn}` is what this is for; the table does
    * not know what a turn is.
    *
-   * Drawn on a table with no felt too (`deck={false}`, the default with
+   * Drawn on a table with no felt too (`surface={false}`, the default with
    * `shape="none"`): it is the one decoration that needs nothing under it.
    */
   glow?: boolean;
   /**
    * Decoration across the middle of the felt. Nothing is drawn by default, and
-   * nothing can be: a watermark is drawn *on* a felt, so with `deck={false}`
+   * nothing can be: a watermark is drawn *on* a felt, so with `surface={false}`
    * there is nothing for it to be on.
    */
   watermark?: ReactNode;
@@ -139,9 +139,9 @@ export interface DealerTableProps {
   /** Extra classes for the felt. */
   feltClassName?: string;
   /** Rail inset as a fraction of the design box. Default 164/1200. */
-  marginX?: number;
+  railInsetX?: number;
   /** Rail inset as a fraction of the design box. Default 196/900. */
-  marginY?: number;
+  railInsetY?: number;
   /** Felt inset from the rail, in design-space px. Default 11. */
   feltGap?: number;
   /** Design-space width. Default 1200. */
@@ -212,14 +212,14 @@ function DealerSurface({
   cornerRadius,
   // `shape` is destructured above, so the default can read it: no boundary
   // means nothing to paint.
-  deck = shape !== "none",
+  surface = shape !== "none",
   ambient = true,
   glow = false,
   watermark,
   railClassName,
   feltClassName,
-  marginX = DEFAULT_MARGIN_X,
-  marginY = DEFAULT_MARGIN_Y,
+  railInsetX = DEFAULT_RAIL_INSET_X,
+  railInsetY = DEFAULT_RAIL_INSET_Y,
   feltGap = DEFAULT_FELT_GAP,
   renderOverlay,
 }: DealerTableProps & { design: DesignBox }) {
@@ -234,20 +234,20 @@ function DealerSurface({
    * first: up to 51 shrink steps, each an O(n²) pair sweep, plus the `ringFrames`
    * output this table has no use for. Same felt, none of the ring.
    */
-  const surface = useMemo(
+  const surfaceLayout = useMemo(
     () =>
       tableSurface({
         shape,
         designWidth: width,
         designHeight: height,
-        marginX,
-        marginY,
+        railInsetX,
+        railInsetY,
         feltGap,
         rimGap: RIM_GAP,
         glowGap: GLOW_GAP,
         cornerRadius,
       }),
-    [shape, width, height, marginX, marginY, feltGap, cornerRadius],
+    [shape, width, height, railInsetX, railInsetY, feltGap, cornerRadius],
   );
 
   // Two constraints, and a row needs both: the gap between neighbours (the
@@ -287,9 +287,9 @@ function DealerSurface({
 
   return (
     <>
-      {deck && (
+      {surface && (
         <TableSurface
-          layout={surface}
+          layout={surfaceLayout}
           watermark={watermark}
           ambient={ambient}
           glow={glow}
@@ -299,7 +299,7 @@ function DealerSurface({
       )}
 
       {/* No surface to paint, but the glow needs nothing under it (see `TableGlow`). */}
-      {glow && !deck && <TableGlow layout={surface} />}
+      {glow && !surface && <TableGlow layout={surfaceLayout} />}
 
       {head !== undefined && (
         <div
@@ -337,7 +337,7 @@ function DealerSurface({
         </div>
       )}
 
-      {deck && <TableRim layout={surface} />}
+      {surface && <TableRim layout={surfaceLayout} />}
     </>
   );
 }

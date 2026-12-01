@@ -5,9 +5,10 @@ import { Confetti } from "../src/components/Confetti";
 import { Seat } from "../src/components/Seat";
 import {
   DEFAULT_FELT_GAP,
-  DEFAULT_MARGIN_X,
-  DEFAULT_MARGIN_Y,
+  DEFAULT_RAIL_INSET_X,
+  DEFAULT_RAIL_INSET_Y,
   DEFAULT_SEAT_GAP,
+  DEFAULT_SEAT_W,
   DESIGN_H,
   DESIGN_W,
   GLOW_GAP,
@@ -59,15 +60,57 @@ describe("CardTable — seats", () => {
     expect([...seats].map((s) => s.getAttribute("data-seat"))).toEqual(["0", "3"]);
   });
 
+  it("takes a record keyed by slot index — the declarative form of renderSeat", () => {
+    setElementSize(1200, 900);
+    const { container } = render(
+      <CardTable seatCount={6} renderSeat={{ 0: <div>bottom</div>, 3: <Seat header="top" /> }} />,
+    );
+    const seats = container.querySelectorAll('[data-part="seat"]');
+    expect([...seats].map((s) => s.getAttribute("data-seat"))).toEqual(["0", "3"]);
+    const seat0 = container.querySelector('[data-seat="0"]') as HTMLElement;
+    const seat3 = container.querySelector('[data-seat="3"]') as HTMLElement;
+    expect(seat0.textContent).toBe("bottom");
+    // still centred on the computed points, whatever the content's size
+    expect(px(seat0.style.left)).toBeCloseTo(600, 3);
+    expect(seat0.style.transform).toBe("translate(-50%, -50%)");
+    expect(px(seat3.style.top)).toBeCloseTo(450 - 337, 3);
+  });
+
+  it("lets each seat pick its own frame size — the wrapper stays on its point", () => {
+    setElementSize(1200, 900);
+    const { container } = render(
+      <CardTable
+        seatCount={6}
+        renderSeat={(i, box) => (
+          <Seat width={i === 0 ? 300 : box.width} height={i === 0 ? 320 : box.height} />
+        )}
+      />,
+    );
+    const seat0 = container.querySelector('[data-seat="0"]') as HTMLElement;
+    const seat1 = container.querySelector('[data-seat="1"]') as HTMLElement;
+    const root0 = seat0.firstElementChild as HTMLElement;
+    const root1 = seat1.firstElementChild as HTMLElement;
+    // my seat is bigger, the others keep the laid-out hint
+    expect(parseFloat(root0.style.width)).toBe(300);
+    expect(parseFloat(root1.style.width)).toBe(160);
+    // and both wrappers are still centred on their own computed points
+    expect(px(seat0.style.left)).toBeCloseTo(600, 3);
+    expect(seat0.style.transform).toBe("translate(-50%, -50%)");
+    expect(seat1.style.transform).toBe("translate(-50%, -50%)");
+    expect(px(seat1.style.left)).not.toBeCloseTo(600, 3);
+  });
+
   it("puts seat 0 at the bottom of the table and seat 3 of 6 at the top", () => {
     setElementSize(1200, 900);
     const { container } = render(<CardTable seatCount={6} renderSeat={(i) => <div>{i}</div>} />);
     const seat = (i: number) => container.querySelector(`[data-seat="${i}"]`) as HTMLElement;
-    // design space is 1200x900, seat frame 160x176 -> centre y = top + 88
-    const y = (i: number) => px(seat(i).style.top) + 88;
+    // the wrapper's left/top IS the seat point — the content is centred on it
+    // by translate(-50%, -50%) — so no frame-size arithmetic is needed here
+    const y = (i: number) => px(seat(i).style.top);
     expect(y(0)).toBeCloseTo(450 + 337, 3);
     expect(y(3)).toBeCloseTo(450 - 337, 3);
-    expect(px(seat(0).style.left)).toBeCloseTo(600 - 80, 3);
+    expect(px(seat(0).style.left)).toBeCloseTo(600, 3);
+    expect(seat(0).style.transform).toBe("translate(-50%, -50%)");
   });
 
   it("hands renderSeat the laid-out box, and nothing about the game", () => {
@@ -106,24 +149,47 @@ describe("CardTable — seats", () => {
   });
 });
 
-describe("the seat frame size has one source", () => {
-  it("tells a bare Seat the size it laid out, with no props threaded through", () => {
-    const { container } = render(
-      <CardTable seatCount={10} seatWidth={200} seatHeight={220} renderSeat={() => <Seat />} />,
-    );
-    // what the ring actually computed
-    const expected = layoutTable({
+describe("the seat layer is positioned by the table, sized by the caller", () => {
+  const tightLayout = () =>
+    layoutTable({
       count: 10,
       designWidth: DESIGN_W,
       designHeight: DESIGN_H,
-      marginX: DEFAULT_MARGIN_X,
-      marginY: DEFAULT_MARGIN_Y,
+      railInsetX: DEFAULT_RAIL_INSET_X,
+      railInsetY: DEFAULT_RAIL_INSET_Y,
       feltGap: DEFAULT_FELT_GAP,
       seatWidth: 200,
       seatHeight: 220,
       seatGap: DEFAULT_SEAT_GAP,
       startAngle: 90,
     });
+
+  it("centres a bare Seat on the seat point at its own default size — no hidden channel", () => {
+    const { container } = render(
+      <CardTable seatCount={10} seatWidth={200} seatHeight={220} renderSeat={() => <Seat />} />,
+    );
+    const expected = tightLayout();
+    expect(expected.seatW).toBeLessThan(200); // the ring did shrink
+
+    const wrapper = container.querySelector('[data-seat="0"]') as HTMLElement;
+    const root = wrapper.firstElementChild as HTMLElement;
+    // the wrapper sits ON the point; translate centres whatever it holds
+    expect(px(wrapper.style.left)).toBeCloseTo(DESIGN_W / 2, 6);
+    expect(wrapper.style.transform).toBe("translate(-50%, -50%)");
+    // a bare Seat draws at its own default, not at the shrunk layout size
+    expect(parseFloat(root.style.width)).toBe(DEFAULT_SEAT_W);
+  });
+
+  it("draws at the laid-out frame when the caller threads box through", () => {
+    const { container } = render(
+      <CardTable
+        seatCount={10}
+        seatWidth={200}
+        seatHeight={220}
+        renderSeat={(_, box) => <Seat width={box.width} height={box.height} />}
+      />,
+    );
+    const expected = tightLayout();
 
     // Seat's root carries the width; the inner frame carries the height.
     const wrapper = container.querySelector('[data-seat="0"]') as HTMLElement;
@@ -134,16 +200,21 @@ describe("the seat frame size has one source", () => {
 
     expect(parseFloat(root.style.width)).toBe(expected.seatW);
     expect(parseFloat(frame.style.height)).toBe(expected.seatH);
-    expect(expected.seatW).toBeLessThan(200);
   });
 
-  it("positions the ring from the shrunk frame size, whatever the callback returns", () => {
+  it("centres whatever the callback returns on the seat point, whatever its size", () => {
     const { container } = render(
-      <CardTable seatCount={10} seatWidth={200} seatHeight={220} renderSeat={(i) => <div>{i}</div>} />,
+      <CardTable
+        seatCount={10}
+        seatWidth={200}
+        seatHeight={220}
+        renderSeat={(i) => <div style={{ width: 999, height: 42 }}>{i}</div>}
+      />,
     );
-    // seat 0 sits directly below the centre, so left = cx - seatW / 2
-    const left = parseFloat((container.querySelector('[data-seat="0"]') as HTMLElement).style.left);
-    expect(2 * (DESIGN_W / 2 - left)).toBeLessThan(200);
+    // seat 0 sits directly below the centre, so the wrapper's left IS cx
+    const wrapper = container.querySelector('[data-seat="0"]') as HTMLElement;
+    expect(px(wrapper.style.left)).toBeCloseTo(DESIGN_W / 2, 6);
+    expect(wrapper.style.transform).toBe("translate(-50%, -50%)");
   });
 
   it("still lets an explicit width win", () => {
@@ -282,8 +353,8 @@ describe("CardTable — scaling and fit", () => {
       <CardTable
         designWidth={900}
         designHeight={1100}
-        marginX={0.12}
-        marginY={0.15}
+        railInsetX={0.12}
+        railInsetY={0.15}
         rings={[{ id: "line", radius: 0.72 }]}
         renderSeat={(i) => <div>{i}</div>}
       />,
@@ -294,7 +365,7 @@ describe("CardTable — scaling and fit", () => {
   });
 });
 
-describe("CardTable — table shapes and the deck", () => {
+describe("CardTable — table shapes and the surface", () => {
   const deckParts = (container: HTMLElement) => ({
     ring: container.querySelectorAll('[data-part="ring"]').length,
     felt: container.querySelectorAll(".animate-felt-shimmer").length,
@@ -311,8 +382,8 @@ describe("CardTable — table shapes and the deck", () => {
     expect(boxy.style.borderRadius).toMatch(/px$/);
   });
 
-  it("draws nothing behind the seats when deck={false}", () => {
-    const { container } = render(<CardTable seatCount={4} deck={false} renderSeat={(i) => <div>{i}</div>} />);
+  it("draws nothing behind the seats when surface={false}", () => {
+    const { container } = render(<CardTable seatCount={4} surface={false} renderSeat={(i) => <div>{i}</div>} />);
     expect(container.querySelector(".bg-gradient-to-b.from-rail")).toBeNull();
     expect(deckParts(container).felt).toBe(0);
     // the seats are still there, and still positioned
@@ -362,7 +433,7 @@ describe("CardTable — overlay and decorations", () => {
         seatCount={6}
         designWidth={900}
         designHeight={1100}
-        marginX={0.12}
+        railInsetX={0.12}
         renderSeat={(i) => <div>{i}</div>}
         renderOverlay={(geometry) => {
           seen = geometry;
@@ -431,7 +502,7 @@ describe("CardTable — overlay and decorations", () => {
 
 describe("CardTable — the edge glow", () => {
   it("is drawn on a table with no rail and no felt", () => {
-    // `deck` is off with shape="none", so the surface layer never runs — and it
+    // `surface` is off with shape="none", so the surface layer never runs — and it
     // used to take the glow down with it: the one decoration that needs nothing
     // under it was dropped in silence.
     const { container } = render(<CardTable shape="none" glow renderSeat={(i) => <div>{i}</div>} />);

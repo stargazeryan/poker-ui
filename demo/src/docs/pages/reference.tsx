@@ -1,8 +1,8 @@
 import { useState } from "react";
 import {
   DEFAULT_FELT_GAP,
-  DEFAULT_MARGIN_X,
-  DEFAULT_MARGIN_Y,
+  DEFAULT_RAIL_INSET_X,
+  DEFAULT_RAIL_INSET_Y,
   DESIGN_H,
   DESIGN_W,
   ellipsePoint,
@@ -25,7 +25,7 @@ const CONTAINERS: Array<[number, number, string]> = [
 ];
 
 const LAYOUT_EXPORTS = [
-  { name: "seatAngle(index, seatCount, startAngle?)", type: "number", description: "Ring angle of a seat, in degrees. Seat 0 sits at startAngle (default 90°, directly below the centre)." },
+  { name: "seatAngle(index, seatCount, startAngle?)", type: "number", description: "Ring angle of a seat, in degrees, wrapped into [0, 360). Seat 0 sits at startAngle (default 90°, directly below the centre)." },
   { name: "ellipsePoint(cx, cy, rx, ry, angleDeg)", type: "Point", description: "Point on an ellipse at an angle. Screen coordinates, so 90° is below the centre." },
   { name: "ringPoints(count, cx, cy, rx, ry, startAngle?)", type: "Point[]", description: "`count` evenly spaced points on an ellipse — handy for any ring, not just seats." },
   { name: "layoutTable(options)", type: "Layout", description: "Everything the table draws for one configuration: the surface and its boxes (table / felt / rim / glow), the frame size after auto-shrink, every seat centre, plus `ringBox(radius)` and `slotPoint(index, radius)` to place a declared ring or slot on the real surface. The component computes no geometry of its own." },
@@ -34,7 +34,7 @@ const LAYOUT_EXPORTS = [
   { name: "fitSeatScale(options)", type: "number", description: "The uniform scale the auto-shrink settles on for a given configuration — over a ring, a perimeter, a row or a grid." },
   { name: "frames.ts: ringFrames / rowFrames / gridFrames / perimeterFrames / fitFrameScale / minFrameSeparation / FRAME_SHRINK_FLOOR", type: "FrameBox[] | number", description: "The positioning strategies on their own, with no table around them: a frame is just a rectangle at a point, so these lay out a ring of options, a blackjack row, a grid or a rectangle's edge with the same auto-shrink a table uses. This is the escape hatch for a seating that is none of the three table shapes." },
   { name: "RoundTable / SquareTable / DealerTable / TABLE_TYPES", type: "component | Record", description: "The three table types, and a lookup from the string name (`\"round\" | \"square\" | \"dealer\"`) to the component. Shapes, not games — no game-specific table is exported anywhere." },
-  { name: "tableRadii(dw, dh, marginX, marginY)", type: "{ rx, ry }", description: "Radii of the table ellipse for a design box and rail inset." },
+  { name: "tableRadii(dw, dh, railInsetX, railInsetY)", type: "{ rx, ry }", description: "Radii of the table ellipse for a design box and rail inset." },
   { name: "seatRingRadii(dw, dh, tableRx, tableRy, seatW, seatH, feltGap)", type: "{ rx, ry }", description: "Radii of the seat ring, clamped so frames stay inside the design box." },
   { name: "seatPoint(index, count, cx, cy, ringRx, ringRy, startAngle?)", type: "Point", description: "Centre of a seat on the ring." },
   { name: "SEAT_SHRINK_FLOOR / FRAME_SHRINK_FLOOR", type: "0.5 / 0.5", description: "How far the auto-shrink will go before it gives up — the seat ring's copy, and the one any non-seat arrangement uses." },
@@ -108,7 +108,7 @@ export function LayoutPage() {
 
       <H2>The design box</H2>
       <P>
-        Default 1200×900, with the rail inset by <Prop>marginX</Prop> / <Prop>marginY</Prop> — expressed as{" "}
+        Default 1200×900, with the rail inset by <Prop>railInsetX</Prop> / <Prop>railInsetY</Prop> — expressed as{" "}
         <em>fractions</em> of the box (164/1200 and 196/900) so a custom box stays in proportion. Seat frames ride the
         ring at half a frame plus a few px beyond the rail, clamped so they are never clipped by the box.
       </P>
@@ -178,8 +178,8 @@ export function LayoutPage() {
                 count: n,
                 designWidth: DESIGN_W,
                 designHeight: DESIGN_H,
-                marginX: DEFAULT_MARGIN_X,
-                marginY: DEFAULT_MARGIN_Y,
+                railInsetX: DEFAULT_RAIL_INSET_X,
+                railInsetY: DEFAULT_RAIL_INSET_Y,
                 feltGap: DEFAULT_FELT_GAP,
                 seatWidth: 160,
                 seatHeight: 176,

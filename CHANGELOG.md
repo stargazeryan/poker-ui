@@ -4,6 +4,49 @@ Newest first. Entries are grouped by what you have to do about them: **Changed**
 lists behaviour that differs from the previous release, so it is the section to
 read before upgrading.
 
+## 0.13.0 — the table positions seats, it does not size them
+
+`CardTable` no longer owns the seat frame's size. It lays out `seatCount`
+positions and centres whatever `renderSeat` returns on each point, whatever
+its dimensions (`translate(-50%, -50%)`), and the laid-out frame size reaches
+your seats only through `box`. `renderSeat` also takes a plain record keyed by
+slot index — `renderSeat={{ 0: <Seat isActive /> }}` — when you do not need
+`box`; the new exported `RenderSeat` type is the union of the two forms.
+`seatWidth` / `seatHeight` / `seatGap` stay, but as what they now are: layout
+hints that size the ring and drive the auto-shrink, not the drawn size.
+
+`seatAngle` returns its angle wrapped into [0, 360) — seat 5 of 6 is 30°, not
+390°. `ellipsePoint` is periodic, so geometry is unchanged; the new exported
+`wrapDegrees` is the normalisation, also used by `ringFrames`.
+
+### Changed (read this before upgrading)
+
+- **`deck` is `surface`.** Same boolean (paint rail + felt + rim), new name — in
+  a poker library "deck" reads as the card deck. Applies to `CardTable` and
+  `DealerTable`.
+- **`marginX` / `marginY` are `railInsetX` / `railInsetY`** (fractions of the
+  design box), and the constants are `DEFAULT_RAIL_INSET_X` /
+  `DEFAULT_RAIL_INSET_Y`. `LayoutOptions` follows.
+- **`seatAngle` wraps.** `seatAngle(0, 4, -90)` is now `270`, not `-90`;
+  `seatAngle(5, 6)` is `30`, not `390`. No `% 360` needed at call sites.
+- **A bare `<Seat />` inside `CardTable` draws at its own default (160×176)**, not
+  at the shrunk ring size: `CardTable` no longer provides `SeatSizeContext`.
+  Pass the laid-out frame through — `renderSeat={(i, box) => <Seat width={box.width}
+  height={box.height} />}` — or size each seat as you like. (`DealerTable` still
+  provides the context for its head and hands.)
+- **`renderSeat` accepts `{ [index]: node }`** in addition to
+  `(index, box) => node`; a missing key renders an empty position. The prop's
+  type is the exported `RenderSeat`.
+
+### Also
+
+- `CardTableProps` docstrings rewritten: one line per prop — what it is, the
+  default, the contract — with the history left to this changelog. The `rings` /
+  `slots` / seats docs now state the pairing: on a ring table a slot at
+  `radius: r` sits on the ring of radius `r` at its seat's angle, and a slot
+  never reaches the seat frame (`radius` is clamped to the surface; the seat is
+  `renderSeat`, on the ring outside the rail).
+
 ## 0.12.0 — the card turns over
 
 The card API stopped guessing. A card holds both of its sides, so it can be
