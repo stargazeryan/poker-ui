@@ -344,6 +344,7 @@ const PLAYGROUND_INITIAL: Record<string, number | boolean | string> = {
   railInsetXRatio: DEFAULT_RAIL_INSET_X_RATIO,
   railInsetYRatio: DEFAULT_RAIL_INSET_Y_RATIO,
   feltGap: DEFAULT_FELT_GAP,
+  seatOffset: DEFAULT_SEAT_OFFSET,
   cornerRadius: 120,
   shape: "ellipse",
   seatPlacement: "ring",
@@ -379,6 +380,7 @@ function CardTablePlayground() {
     feltGap: num("feltGap"),
     seatWidth: num("seatWidth"),
     seatHeight: num("seatHeight"),
+    seatOffset: num("seatOffset"),
     seatGap: num("seatGap"),
     startAngle: num("startAngle"),
     shape: v.shape as TableShape,
@@ -455,6 +457,7 @@ function CardTablePlayground() {
           startAngle={num("startAngle")}
           seatWidth={num("seatWidth")}
           seatHeight={num("seatHeight")}
+          seatOffset={num("seatOffset")}
           seatGap={num("seatGap")}
           designWidth={num("designWidth")}
           designHeight={num("designHeight")}
