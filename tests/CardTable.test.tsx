@@ -5,8 +5,8 @@ import { Confetti } from "../src/components/Confetti";
 import { Seat } from "../src/components/Seat";
 import {
   DEFAULT_FELT_GAP,
-  DEFAULT_RAIL_INSET_X,
-  DEFAULT_RAIL_INSET_Y,
+  DEFAULT_RAIL_INSET_X_RATIO,
+  DEFAULT_RAIL_INSET_Y_RATIO,
   DEFAULT_SEAT_GAP,
   DEFAULT_SEAT_W,
   DESIGN_H,
@@ -113,6 +113,13 @@ describe("CardTable — seats", () => {
     expect(seat(0).style.transform).toBe("translate(-50%, -50%)");
   });
 
+  it("moves rendered seats outward when seatOffset is positive", () => {
+    setElementSize(1200, 900);
+    const { container } = render(<CardTable seatCount={6} seatOffset={20} renderSeat={(i) => <div>{i}</div>} />);
+    const seat0 = container.querySelector('[data-seat="0"]') as HTMLElement;
+    expect(px(seat0.style.top)).toBeCloseTo(450 + 351, 3);
+  });
+
   it("hands renderSeat the laid-out box, and nothing about the game", () => {
     const seen = new Map<number, { keys: string[]; width: number; height: number }>();
     render(
@@ -155,8 +162,8 @@ describe("the seat layer is positioned by the table, sized by the caller", () =>
       count: 10,
       designWidth: DESIGN_W,
       designHeight: DESIGN_H,
-      railInsetX: DEFAULT_RAIL_INSET_X,
-      railInsetY: DEFAULT_RAIL_INSET_Y,
+      railInsetXRatio: DEFAULT_RAIL_INSET_X_RATIO,
+      railInsetYRatio: DEFAULT_RAIL_INSET_Y_RATIO,
       feltGap: DEFAULT_FELT_GAP,
       seatWidth: 200,
       seatHeight: 220,
@@ -353,8 +360,8 @@ describe("CardTable — scaling and fit", () => {
       <CardTable
         designWidth={900}
         designHeight={1100}
-        railInsetX={0.12}
-        railInsetY={0.15}
+        railInsetXRatio={0.12}
+        railInsetYRatio={0.15}
         rings={[{ id: "line", radius: 0.72 }]}
         renderSeat={(i) => <div>{i}</div>}
       />,
@@ -433,7 +440,7 @@ describe("CardTable — overlay and decorations", () => {
         seatCount={6}
         designWidth={900}
         designHeight={1100}
-        railInsetX={0.12}
+        railInsetXRatio={0.12}
         renderSeat={(i) => <div>{i}</div>}
         renderOverlay={(geometry) => {
           seen = geometry;

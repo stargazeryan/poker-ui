@@ -2,10 +2,11 @@ import { useMemo, type ReactNode } from "react";
 import { cn } from "../cn";
 import {
   DEFAULT_FELT_GAP,
-  DEFAULT_RAIL_INSET_X,
-  DEFAULT_RAIL_INSET_Y,
+  DEFAULT_RAIL_INSET_X_RATIO,
+  DEFAULT_RAIL_INSET_Y_RATIO,
   DEFAULT_SEAT_H,
   DEFAULT_SEAT_GAP,
+  DEFAULT_SEAT_OFFSET,
   DEFAULT_SEAT_W,
   DESIGN_H,
   DESIGN_W,
@@ -191,6 +192,11 @@ export interface CardTableProps {
   /** Same role as `seatWidth`. Default 176. */
   seatHeight?: number;
   /**
+   * Offset from the seat's flush position at the felt edge, in design-space px.
+   * Positive moves seats outward; negative moves them inward. Default 6.
+   */
+  seatOffset?: number;
+  /**
    * Minimum clearance between neighbouring seat frames, in design px. Frames
    * shrink uniformly (floor 50%) until it holds; `0` disables. Default 24.
    */
@@ -200,9 +206,9 @@ export interface CardTableProps {
   /** Design-space height. Default 900. */
   designHeight?: number;
   /** Rail inset as a fraction of the design width. Default 164/1200. */
-  railInsetX?: number;
+  railInsetXRatio?: number;
   /** Rail inset as a fraction of the design height. Default 196/900. */
-  railInsetY?: number;
+  railInsetYRatio?: number;
   /** Felt inset from the rail, in design-space px. Default 11. */
   feltGap?: number;
   /**
@@ -274,9 +280,10 @@ function Table({
   renderOverlay,
   seatWidth = DEFAULT_SEAT_W,
   seatHeight = DEFAULT_SEAT_H,
+  seatOffset = DEFAULT_SEAT_OFFSET,
   seatGap = DEFAULT_SEAT_GAP,
-  railInsetX = DEFAULT_RAIL_INSET_X,
-  railInsetY = DEFAULT_RAIL_INSET_Y,
+  railInsetXRatio = DEFAULT_RAIL_INSET_X_RATIO,
+  railInsetYRatio = DEFAULT_RAIL_INSET_Y_RATIO,
   feltGap = DEFAULT_FELT_GAP,
 }: CardTableProps & { design: DesignBox }) {
   const requested = Math.floor(seatCount);
@@ -297,11 +304,12 @@ function Table({
         count,
         designWidth: design.width,
         designHeight: design.height,
-        railInsetX,
-        railInsetY,
+        railInsetXRatio,
+        railInsetYRatio,
         feltGap,
         seatWidth,
         seatHeight,
+        seatOffset,
         seatGap,
         startAngle,
         shape,
@@ -312,11 +320,12 @@ function Table({
       count,
       design.width,
       design.height,
-      railInsetX,
-      railInsetY,
+      railInsetXRatio,
+      railInsetYRatio,
       feltGap,
       seatWidth,
       seatHeight,
+      seatOffset,
       seatGap,
       startAngle,
       shape,

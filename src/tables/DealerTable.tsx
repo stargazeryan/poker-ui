@@ -5,8 +5,8 @@ import { TableGlow, TableRim, TableSurface } from "../components/TableSurface";
 import { fitFrameScale, fitRowScale, rowFrames, type FrameBox } from "../frames";
 import {
   DEFAULT_FELT_GAP,
-  DEFAULT_RAIL_INSET_X,
-  DEFAULT_RAIL_INSET_Y,
+  DEFAULT_RAIL_INSET_X_RATIO,
+  DEFAULT_RAIL_INSET_Y_RATIO,
   DESIGN_H,
   DESIGN_W,
   GLOW_GAP,
@@ -139,9 +139,9 @@ export interface DealerTableProps {
   /** Extra classes for the felt. */
   feltClassName?: string;
   /** Rail inset as a fraction of the design box. Default 164/1200. */
-  railInsetX?: number;
+  railInsetXRatio?: number;
   /** Rail inset as a fraction of the design box. Default 196/900. */
-  railInsetY?: number;
+  railInsetYRatio?: number;
   /** Felt inset from the rail, in design-space px. Default 11. */
   feltGap?: number;
   /** Design-space width. Default 1200. */
@@ -218,8 +218,8 @@ function DealerSurface({
   watermark,
   railClassName,
   feltClassName,
-  railInsetX = DEFAULT_RAIL_INSET_X,
-  railInsetY = DEFAULT_RAIL_INSET_Y,
+  railInsetXRatio = DEFAULT_RAIL_INSET_X_RATIO,
+  railInsetYRatio = DEFAULT_RAIL_INSET_Y_RATIO,
   feltGap = DEFAULT_FELT_GAP,
   renderOverlay,
 }: DealerTableProps & { design: DesignBox }) {
@@ -240,14 +240,14 @@ function DealerSurface({
         shape,
         designWidth: width,
         designHeight: height,
-        railInsetX,
-        railInsetY,
+        railInsetXRatio,
+        railInsetYRatio,
         feltGap,
         rimGap: RIM_GAP,
         glowGap: GLOW_GAP,
         cornerRadius,
       }),
-    [shape, width, height, railInsetX, railInsetY, feltGap, cornerRadius],
+    [shape, width, height, railInsetXRatio, railInsetYRatio, feltGap, cornerRadius],
   );
 
   // Two constraints, and a row needs both: the gap between neighbours (the

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_RAIL_INSET_X,
-  DEFAULT_RAIL_INSET_Y,
+  DEFAULT_RAIL_INSET_X_RATIO,
+  DEFAULT_RAIL_INSET_Y_RATIO,
   DEFAULT_SEAT_GAP,
+  DEFAULT_SEAT_OFFSET,
   DESIGN_H,
   DESIGN_W,
   GLOW_GAP,
@@ -28,8 +29,8 @@ const base: LayoutOptions = {
   count: 6,
   designWidth: DESIGN_W,
   designHeight: DESIGN_H,
-  railInsetX: DEFAULT_RAIL_INSET_X,
-  railInsetY: DEFAULT_RAIL_INSET_Y,
+  railInsetXRatio: DEFAULT_RAIL_INSET_X_RATIO,
+  railInsetYRatio: DEFAULT_RAIL_INSET_Y_RATIO,
   feltGap: 11,
   seatWidth: 160,
   seatHeight: 176,
@@ -45,7 +46,7 @@ describe("layoutTable — design box", () => {
     expect(l.tableRy).toBeCloseTo(254, 6);
     expect(l.cx).toBe(600);
     expect(l.cy).toBe(450);
-    // ring = tableRx - feltGap + seatW/2 + 6
+    // ring = tableRx - feltGap + seatW/2 + seatOffset
     expect(l.ringRx).toBeCloseTo(511, 6);
     expect(l.ringRy).toBeCloseTo(337, 6);
     expect(l.seatW).toBe(160);
@@ -57,6 +58,20 @@ describe("layoutTable — design box", () => {
     expect(l.seats[0].x).toBeCloseTo(l.cx, 6);
     expect(l.seats[0].y).toBeGreaterThan(l.cy);
     expect(l.seats[0].y).toBeCloseTo(l.cy + l.ringRy, 6);
+  });
+
+  it("moves the seat ring outward or inward by seatOffset", () => {
+    const baseline = layoutTable({ ...base, seatOffset: 0 });
+    const defaultOffset = layoutTable(base);
+    const outward = layoutTable({ ...base, seatOffset: 10 });
+    const inward = layoutTable({ ...base, seatOffset: -20 });
+    expect(DEFAULT_SEAT_OFFSET).toBe(6);
+    expect(defaultOffset.ringRx).toBeCloseTo(baseline.ringRx + DEFAULT_SEAT_OFFSET, 6);
+    expect(defaultOffset.ringRy).toBeCloseTo(baseline.ringRy + DEFAULT_SEAT_OFFSET, 6);
+    expect(outward.ringRx).toBeCloseTo(baseline.ringRx + 10, 6);
+    expect(outward.ringRy).toBeCloseTo(baseline.ringRy + 10, 6);
+    expect(inward.ringRx).toBeCloseTo(baseline.ringRx - 20, 6);
+    expect(inward.ringRy).toBeCloseTo(baseline.ringRy - 20, 6);
   });
 
   it("keeps every seat frame inside the design box", () => {
@@ -340,9 +355,9 @@ describe("proportional margins", () => {
   it("scales the rail inset with the design box instead of collapsing it", () => {
     const wide = layoutTable({ ...base, designWidth: 1600, designHeight: 900 });
     // 1600/2 - 0.1367*1600
-    expect(wide.tableRx).toBeCloseTo(800 - DEFAULT_RAIL_INSET_X * 1600, 6);
+    expect(wide.tableRx).toBeCloseTo(800 - DEFAULT_RAIL_INSET_X_RATIO * 1600, 6);
     const narrow = layoutTable({ ...base, designWidth: 640, designHeight: 900 });
-    expect(narrow.tableRx).toBeCloseTo(320 - DEFAULT_RAIL_INSET_X * 640, 6);
+    expect(narrow.tableRx).toBeCloseTo(320 - DEFAULT_RAIL_INSET_X_RATIO * 640, 6);
     expect(narrow.tableRx).toBeGreaterThan(0);
   });
 

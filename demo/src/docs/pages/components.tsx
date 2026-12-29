@@ -8,8 +8,8 @@ import {
   Confetti,
   Counter,
   DEFAULT_FELT_GAP,
-  DEFAULT_RAIL_INSET_X,
-  DEFAULT_RAIL_INSET_Y,
+  DEFAULT_RAIL_INSET_X_RATIO,
+  DEFAULT_RAIL_INSET_Y_RATIO,
   DESIGN_H,
   DESIGN_W,
   FitBox,
@@ -279,8 +279,8 @@ function SeatGapDemo() {
     count,
     designWidth: DESIGN_W,
     designHeight: DESIGN_H,
-    railInsetX: DEFAULT_RAIL_INSET_X,
-    railInsetY: DEFAULT_RAIL_INSET_Y,
+    railInsetXRatio: DEFAULT_RAIL_INSET_X_RATIO,
+    railInsetYRatio: DEFAULT_RAIL_INSET_Y_RATIO,
     feltGap: DEFAULT_FELT_GAP,
     seatWidth: 240,
     seatHeight: 112,
@@ -341,8 +341,8 @@ const PLAYGROUND_INITIAL: Record<string, number | boolean | string> = {
   seatGap: 24,
   designWidth: DESIGN_W,
   designHeight: DESIGN_H,
-  railInsetX: DEFAULT_RAIL_INSET_X,
-  railInsetY: DEFAULT_RAIL_INSET_Y,
+  railInsetXRatio: DEFAULT_RAIL_INSET_X_RATIO,
+  railInsetYRatio: DEFAULT_RAIL_INSET_Y_RATIO,
   feltGap: DEFAULT_FELT_GAP,
   cornerRadius: 120,
   shape: "ellipse",
@@ -374,8 +374,8 @@ function CardTablePlayground() {
     count,
     designWidth: num("designWidth"),
     designHeight: num("designHeight"),
-    railInsetX: num("railInsetX"),
-    railInsetY: num("railInsetY"),
+    railInsetXRatio: num("railInsetXRatio"),
+    railInsetYRatio: num("railInsetYRatio"),
     feltGap: num("feltGap"),
     seatWidth: num("seatWidth"),
     seatHeight: num("seatHeight"),
@@ -458,8 +458,8 @@ function CardTablePlayground() {
           seatGap={num("seatGap")}
           designWidth={num("designWidth")}
           designHeight={num("designHeight")}
-          railInsetX={num("railInsetX")}
-          railInsetY={num("railInsetY")}
+          railInsetXRatio={num("railInsetXRatio")}
+          railInsetYRatio={num("railInsetYRatio")}
           feltGap={num("feltGap")}
           cornerRadius={num("cornerRadius")}
           shape={v.shape as TableShape}
@@ -714,7 +714,7 @@ export function CardTablePage() {
   seatWidth={160} seatHeight={176}         // preferred frame
   seatGap={24}                             // clearance, auto-shrink
   designWidth={1200} designHeight={900}    // the design box
-  railInsetX={164 / 1200} railInsetY={196 / 900} // rail inset
+  railInsetXRatio={164 / 1200} railInsetYRatio={196 / 900} // rail inset
   feltGap={11}                             // felt inset
   shape="ellipse" cornerRadius={120}       // the boundary
   seatPlacement="ring" surface                // where the seats go, draw the felt

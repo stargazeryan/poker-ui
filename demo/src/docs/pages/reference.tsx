@@ -1,8 +1,8 @@
 import { useState } from "react";
 import {
   DEFAULT_FELT_GAP,
-  DEFAULT_RAIL_INSET_X,
-  DEFAULT_RAIL_INSET_Y,
+  DEFAULT_RAIL_INSET_X_RATIO,
+  DEFAULT_RAIL_INSET_Y_RATIO,
   DESIGN_H,
   DESIGN_W,
   ellipsePoint,
@@ -34,8 +34,8 @@ const LAYOUT_EXPORTS = [
   { name: "fitSeatScale(options)", type: "number", description: "The uniform scale the auto-shrink settles on for a given configuration — over a ring, a perimeter, a row or a grid." },
   { name: "frames.ts: ringFrames / rowFrames / gridFrames / perimeterFrames / fitFrameScale / minFrameSeparation / FRAME_SHRINK_FLOOR", type: "FrameBox[] | number", description: "The positioning strategies on their own, with no table around them: a frame is just a rectangle at a point, so these lay out a ring of options, a blackjack row, a grid or a rectangle's edge with the same auto-shrink a table uses. This is the escape hatch for a seating that is none of the three table shapes." },
   { name: "RoundTable / SquareTable / DealerTable / TABLE_TYPES", type: "component | Record", description: "The three table types, and a lookup from the string name (`\"round\" | \"square\" | \"dealer\"`) to the component. Shapes, not games — no game-specific table is exported anywhere." },
-  { name: "tableRadii(dw, dh, railInsetX, railInsetY)", type: "{ rx, ry }", description: "Radii of the table ellipse for a design box and rail inset." },
-  { name: "seatRingRadii(dw, dh, tableRx, tableRy, seatW, seatH, feltGap)", type: "{ rx, ry }", description: "Radii of the seat ring, clamped so frames stay inside the design box." },
+  { name: "tableRadii(dw, dh, railInsetXRatio, railInsetYRatio)", type: "{ rx, ry }", description: "Radii of the table ellipse for a design box and rail inset." },
+  { name: "seatRingRadii(dw, dh, tableRx, tableRy, seatW, seatH, feltGap, seatOffset?)", type: "{ rx, ry }", description: "Radii of the seat ring, clamped so frames stay inside the design box; seatOffset defaults to 6px from the flush position at the felt edge." },
   { name: "seatPoint(index, count, cx, cy, ringRx, ringRy, startAngle?)", type: "Point", description: "Centre of a seat on the ring." },
   { name: "SEAT_SHRINK_FLOOR / FRAME_SHRINK_FLOOR", type: "0.5 / 0.5", description: "How far the auto-shrink will go before it gives up — the seat ring's copy, and the one any non-seat arrangement uses." },
   { name: "RIM_GAP / GLOW_GAP", type: "6 / 2", description: "How far inside the rail the rim highlight and the your-turn glow sit, in design-space px." },
@@ -108,7 +108,7 @@ export function LayoutPage() {
 
       <H2>The design box</H2>
       <P>
-        Default 1200×900, with the rail inset by <Prop>railInsetX</Prop> / <Prop>railInsetY</Prop> — expressed as{" "}
+        Default 1200×900, with the rail inset by <Prop>railInsetXRatio</Prop> / <Prop>railInsetYRatio</Prop> — expressed as{" "}
         <em>fractions</em> of the box (164/1200 and 196/900) so a custom box stays in proportion. Seat frames ride the
         ring at half a frame plus a few px beyond the rail, clamped so they are never clipped by the box.
       </P>
@@ -178,8 +178,8 @@ export function LayoutPage() {
                 count: n,
                 designWidth: DESIGN_W,
                 designHeight: DESIGN_H,
-                railInsetX: DEFAULT_RAIL_INSET_X,
-                railInsetY: DEFAULT_RAIL_INSET_Y,
+                railInsetXRatio: DEFAULT_RAIL_INSET_X_RATIO,
+                railInsetYRatio: DEFAULT_RAIL_INSET_Y_RATIO,
                 feltGap: DEFAULT_FELT_GAP,
                 seatWidth: 160,
                 seatHeight: 176,

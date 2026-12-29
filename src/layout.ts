@@ -37,8 +37,8 @@ import {
 export const DESIGN_W = 1200;
 export const DESIGN_H = 900;
 /** Rail inset as a fraction of the design box (164/1200, 196/900). */
-export const DEFAULT_RAIL_INSET_X = 164 / DESIGN_W;
-export const DEFAULT_RAIL_INSET_Y = 196 / DESIGN_H;
+export const DEFAULT_RAIL_INSET_X_RATIO = 164 / DESIGN_W;
+export const DEFAULT_RAIL_INSET_Y_RATIO = 196 / DESIGN_H;
 /** Gap between the rail and the felt, in design-space px. */
 export const DEFAULT_FELT_GAP = 11;
 /** Default minimum clearance between neighbouring seat frames. */
@@ -46,6 +46,8 @@ export const DEFAULT_SEAT_GAP = 24;
 /** Default preferred seat frame size. */
 export const DEFAULT_SEAT_W = 160;
 export const DEFAULT_SEAT_H = 176;
+/** Default seat offset from the felt edge, in design-space px. */
+export const DEFAULT_SEAT_OFFSET = 6;
 /** How far inside the rail the rim highlight sits, in design-space px. */
 export const RIM_GAP = 6;
 /** How far inside the rail a "your turn" style glow ring sits, in design-space px. */
@@ -54,11 +56,6 @@ export const GLOW_GAP = 2;
 export const MIN_SLOT_RADIUS = 0;
 /** Smallest fraction of the preferred seat size the auto-shrink will go to. */
 export const SEAT_SHRINK_FLOOR = 0.5;
-/**
- * How far past the straddling offset the seat ring rides, in design-space px:
- * seat frames overlap the rail instead of exactly kissing it.
- */
-const SEAT_RING_OVERHANG = 6;
 /** Fraction of its container a row of frames may span before it starts shrinking. */
 export const ROW_FRACTION = 0.94;
 
@@ -71,13 +68,18 @@ export interface LayoutOptions {
   designWidth: number;
   designHeight: number;
   /** Rail inset as a fraction of `designWidth` / `designHeight` (0..0.5). */
-  railInsetX: number;
-  railInsetY: number;
+  railInsetXRatio: number;
+  railInsetYRatio: number;
   /** Felt inset from the rail, in design-space px. */
   feltGap: number;
   /** Preferred (maximum) seat frame size. */
   seatWidth: number;
   seatHeight: number;
+  /**
+   * Offset from the seat's flush position at the felt edge, in design-space px.
+   * Default 6; positive moves seats outward, negative inward.
+   */
+  seatOffset?: number;
   /**
    * Minimum clearance in design-space px to keep between neighbouring frames.
    * Frames are shrunk uniformly (never below `SEAT_SHRINK_FLOOR`) to honour it.
@@ -149,19 +151,19 @@ export interface Layout {
 export function tableRadii(
   designWidth: number,
   designHeight: number,
-  railInsetX: number,
-  railInsetY: number,
+  railInsetXRatio: number,
+  railInsetYRatio: number,
 ): { rx: number; ry: number } {
   return {
-    rx: Math.max(0, designWidth / 2 - railInsetX * designWidth),
-    ry: Math.max(0, designHeight / 2 - railInsetY * designHeight),
+    rx: Math.max(0, designWidth / 2 - railInsetXRatio * designWidth),
+    ry: Math.max(0, designHeight / 2 - railInsetYRatio * designHeight),
   };
 }
 
 /**
- * Radii of the seat ring. Seats ride the ring at `+ seatSize / 2 + SEAT_RING_OVERHANG`, so the
- * frames straddle the rail, but never past the design box (seats at the extreme
- * left / right / top / bottom used to be clipped in narrow layouts).
+ * Radii of the seat ring. Each radius starts at the table edge, backs off by
+ * the felt gap, then extends to the seat centre (half a seat plus the offset).
+ * The result is clamped so the frame stays in the design box.
  */
 export function seatRingRadii(
   designWidth: number,
@@ -171,10 +173,17 @@ export function seatRingRadii(
   seatW: number,
   seatH: number,
   feltGap: number,
+  seatOffset = DEFAULT_SEAT_OFFSET,
 ): { rx: number; ry: number } {
-  const rx = Math.min(tableRx - feltGap + seatW / 2 + SEAT_RING_OVERHANG, designWidth / 2 - seatW / 2);
-  const ry = Math.min(tableRy - feltGap + seatH / 2 + SEAT_RING_OVERHANG, designHeight / 2 - seatH / 2);
-  return { rx: Math.max(0, rx), ry: Math.max(0, ry) };
+  const maxRx = designWidth / 2 - seatW / 2;
+  const maxRy = designHeight / 2 - seatH / 2;
+  const desiredRx = tableRx - feltGap + seatW / 2 + seatOffset;
+  const desiredRy = tableRy - feltGap + seatH / 2 + seatOffset;
+
+  return {
+    rx: Math.max(0, Math.min(desiredRx, maxRx)),
+    ry: Math.max(0, Math.min(desiredRy, maxRy)),
+  };
 }
 
 /** Centre point of seat `index` on the seat ring, in design space. */
@@ -221,13 +230,27 @@ export function defaultSeatPlacement(shape: TableShape): SeatPlacement {
   return "ring";
 }
 
-/** Every seat frame for one configuration, before the auto-shrink. */
-function seatFramesFor(opts: LayoutOptions, shape: TableShape, seatW: number, seatH: number): FrameBox[] {
+/** Position every seat for a candidate frame size. */
+function layoutSeatFrames(
+  opts: LayoutOptions,
+  seatW: number,
+  seatH: number,
+): FrameBox[] {
+  const shape = opts.shape ?? "ellipse";
   const placement = opts.seatPlacement ?? defaultSeatPlacement(shape);
-  const { rx, ry } = tableRadii(opts.designWidth, opts.designHeight, opts.railInsetX, opts.railInsetY);
+  const table = tableRadii(opts.designWidth, opts.designHeight, opts.railInsetXRatio, opts.railInsetYRatio);
   const cx = opts.designWidth / 2;
   const cy = opts.designHeight / 2;
-  const ring = seatRingRadii(opts.designWidth, opts.designHeight, rx, ry, seatW, seatH, opts.feltGap);
+  const ring = seatRingRadii(
+    opts.designWidth,
+    opts.designHeight,
+    table.rx,
+    table.ry,
+    seatW,
+    seatH,
+    opts.feltGap,
+    opts.seatOffset,
+  );
 
   if (placement === "perimeter") {
     return perimeterFrames({
@@ -240,8 +263,7 @@ function seatFramesFor(opts: LayoutOptions, shape: TableShape, seatW: number, se
       height: seatH,
       startAngle: opts.startAngle,
     });
-  }
-  if (placement === "row") {
+  } else if (placement === "row") {
     // A straight line along the bottom of the surface — the shape a dealer /
     // player layout wants, and the one thing a ring cannot express.
     return rowFrames({
@@ -274,9 +296,8 @@ export function fitSeatScale(opts: LayoutOptions): number {
   const shape = opts.shape ?? "ellipse";
   const gapScale = fitFrameScale(
     (scale) =>
-      seatFramesFor(
+      layoutSeatFrames(
         opts,
-        shape,
         Math.max(1, Math.round(opts.seatWidth * scale)),
         Math.max(1, Math.round(opts.seatHeight * scale)),
       ),
@@ -308,8 +329,8 @@ export function layoutTable(opts: LayoutOptions): Layout {
     shape,
     designWidth: opts.designWidth,
     designHeight: opts.designHeight,
-    railInsetX: opts.railInsetX,
-    railInsetY: opts.railInsetY,
+    railInsetXRatio: opts.railInsetXRatio,
+    railInsetYRatio: opts.railInsetYRatio,
     feltGap: opts.feltGap,
     rimGap: opts.rimGap ?? RIM_GAP,
     glowGap: opts.glowGap ?? GLOW_GAP,
@@ -319,7 +340,7 @@ export function layoutTable(opts: LayoutOptions): Layout {
   const scale = fitSeatScale(opts);
   const seatW = Math.max(1, Math.round(opts.seatWidth * scale));
   const seatH = Math.max(1, Math.round(opts.seatHeight * scale));
-  const seats = seatFramesFor(opts, shape, seatW, seatH);
+  const seats = layoutSeatFrames(opts, seatW, seatH);
   const placement = opts.seatPlacement ?? defaultSeatPlacement(shape);
   const ring = seatRingRadii(
     opts.designWidth,
@@ -329,6 +350,7 @@ export function layoutTable(opts: LayoutOptions): Layout {
     seatW,
     seatH,
     opts.feltGap,
+    opts.seatOffset,
   );
 
   return {

@@ -156,6 +156,13 @@ export const COMPONENTS: ComponentDoc[] = [
       { name: "seatWidth", type: "number", default: "160", description: "Preferred seat frame width, in design-space px." },
       { name: "seatHeight", type: "number", default: "176", description: "Preferred seat frame height." },
       {
+        name: "seatOffset",
+        type: "number",
+        default: "6",
+        description:
+          "Offset from the seat's flush position at the felt edge, in design-space px. Positive moves seats outward; negative moves them inward.",
+      },
+      {
         name: "seatGap",
         type: "number",
         default: "24",
@@ -164,8 +171,8 @@ export const COMPONENTS: ComponentDoc[] = [
       },
       { name: "designWidth", type: "number", default: "1200", description: "The width your content is designed for, in CSS px — **a maximum, not a target**. A wider container adds empty space instead of enlarging the table." },
       { name: "designHeight", type: "number", default: "900", description: "The height your content is designed for, in CSS px. A maximum, like `designWidth`." },
-      { name: "railInsetX", type: "number", default: "164 / 1200", description: "Rail inset as a fraction of the design box width." },
-      { name: "railInsetY", type: "number", default: "196 / 900", description: "Rail inset as a fraction of the design box height." },
+      { name: "railInsetXRatio", type: "number", default: "164 / 1200", description: "Rail inset as a fraction of the design box width." },
+      { name: "railInsetYRatio", type: "number", default: "196 / 900", description: "Rail inset as a fraction of the design box height." },
       { name: "feltGap", type: "number", default: "11", description: "Felt inset from the rail, in design-space px." },
       {
         name: "fit",
@@ -217,8 +224,8 @@ export const COMPONENTS: ComponentDoc[] = [
       { name: "watermark", type: "ReactNode", description: "Decoration across the middle of the felt. Nothing is drawn by default." },
       { name: "railClassName", type: "string", description: "Extra classes for the rail." },
       { name: "feltClassName", type: "string", description: "Extra classes for the felt." },
-      { name: "railInsetX", type: "number", default: "164/1200", description: "Rail inset as a fraction of the design box." },
-      { name: "railInsetY", type: "number", default: "196/900", description: "Rail inset as a fraction of the design box." },
+      { name: "railInsetXRatio", type: "number", default: "164/1200", description: "Rail inset as a fraction of the design box." },
+      { name: "railInsetYRatio", type: "number", default: "196/900", description: "Rail inset as a fraction of the design box." },
       { name: "feltGap", type: "number", default: "11", description: "Felt inset from the rail, in design-space px." },
       { name: "head", type: "ReactNode", description: "Content of the head frame — a hand, a pile, a label. Positioned and sized; not drawn." },
       { name: "headWidth", type: "number", default: "240", description: "Preferred head frame width." },

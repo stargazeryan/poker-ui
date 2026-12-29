@@ -4,6 +4,17 @@ Newest first. Entries are grouped by what you have to do about them: **Changed**
 lists behaviour that differs from the previous release, so it is the section to
 read before upgrading.
 
+## Unreleased
+
+### Changed (breaking)
+
+- **`railInsetX` / `railInsetY` are now `railInsetXRatio` / `railInsetYRatio`.**
+  They are fractions of the design box, not pixel values. The exported defaults
+  are now `DEFAULT_RAIL_INSET_X_RATIO` / `DEFAULT_RAIL_INSET_Y_RATIO`.
+- **`seatOffset` now replaces the internal seat-ring overhang.** It offsets the
+  seat from its flush position at the felt edge, defaults to `6` to preserve
+  the previous layout, and can be set to `0` for a flush position.
+
 ## 0.13.0 — the table positions seats, it does not size them
 
 `CardTable` no longer owns the seat frame's size. It lays out `seatCount`

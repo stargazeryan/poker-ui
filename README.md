@@ -206,7 +206,7 @@ tables cannot drift. The short version:
 
 | Component | Props |
 | --- | --- |
-| `CardTable` | `seatCount`, `renderSeat(i, box)`, `startAngle`, `shape`, `cornerRadius`, `seatPlacement`, `surface`, `watermark`, `railClassName`, `feltClassName`, `rings`, `slots`, `center`, `ambient`, `renderOverlay(geometry)`, `seatWidth`, `seatHeight`, `seatGap`, `designWidth`, `designHeight`, `railInsetX`, `railInsetY`, `feltGap`, `fit`, `className` |
+| `CardTable` | `seatCount`, `renderSeat(i, box)`, `startAngle`, `shape`, `cornerRadius`, `seatPlacement`, `surface`, `watermark`, `railClassName`, `feltClassName`, `rings`, `slots`, `center`, `ambient`, `renderOverlay(geometry)`, `seatWidth`, `seatHeight`, `seatOffset`, `seatGap`, `designWidth`, `designHeight`, `railInsetXRatio`, `railInsetYRatio`, `feltGap`, `fit`, `className` |
 | `RoundTable` / `SquareTable` | the same minus the shape knobs they already decided |
 | `DealerTable` | `head`, `headWidth`, `headHeight`, `headY`, `renderHand(i, box)`, `handCount`, `handWidth`, `handHeight`, `handGap`, `handY`, `designWidth`, `designHeight`, `fit`, `renderOverlay(geometry)`, `className` |
 | `FitBox` | `designWidth`, `designHeight`, `fit`, `children` (**called** with `{ width, height, scale }`), `className` |
@@ -284,14 +284,17 @@ a real size and the numbers below are real px at 1:1.
 | Prop | Default | Meaning |
 | --- | --- | --- |
 | `designWidth` / `designHeight` | `1200` / `900` | the design size, in CSS px — a **maximum** |
-| `railInsetX` / `railInsetY` | `164/1200`, `196/900` | rail inset, as a **fraction** of the box |
+| `railInsetXRatio` / `railInsetYRatio` | `164/1200`, `196/900` | rail inset, as a **fraction** of the box |
 | `feltGap` | `11` | felt inset from the rail, design-space px |
 | `seatWidth` / `seatHeight` | `160` / `176` | **preferred** seat frame size |
+| `seatOffset` | `6` | offset from the seat's flush position at the felt edge, in design-space px; positive moves seats outward, negative inward |
 | `seatGap` | `24` | minimum clearance between neighbouring frames |
 | `fit` | `"design"` | `"container"` derives the width from the container |
 | `maxScale` | `1` | how far a **larger** container may enlarge the box; `Infinity` fills it |
 
 Because the insets are fractions, a custom design box stays in proportion.
+Use `<CardTable seatOffset={20} />` to move seat frames 20 design-space px
+outward from their flush position at the felt edge, without changing the felt inset.
 
 - **A larger container is empty space by default.** The design box is a maximum,
   so a 1600px container draws a 1200px table, centred. `maxScale={2}` lets it grow
